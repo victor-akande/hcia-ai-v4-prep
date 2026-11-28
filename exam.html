@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock Exams · HCIA-AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  /* Pearson VUE-style exam chrome */
+  body.exam-locked { user-select: none; -webkit-user-select: none; overflow: hidden; }
+  body.exam-locked #topbar, body.exam-locked #footer { display: none; }
+  body.exam-locked input { user-select: text; -webkit-user-select: text; }
+  .x-shell { position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr auto; background: var(--bg); z-index: 100; }
+  .x-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 22px; background: #0e2a47; color: #fff; }
+  .x-sub { font-size: .8rem; opacity: .8; }
+  .x-mid { font-weight: 700; font-size: 1.05rem; }
+  .x-right { display: flex; gap: 12px; align-items: center; }
+  .x-timer { background: rgba(255,255,255,.12); padding: 6px 12px; border-radius: 8px; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .x-timer.low { background: #c8372d; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .6; } }
+  .x-vb { font-size: .78rem; padding: 4px 10px; border-radius: 999px; background: rgba(60,207,127,.2); color: #b8f0cf; }
+  .x-vb.bad { background: rgba(239,107,96,.25); color: #ffd0cb; }
+  .x-body { overflow: auto; padding: 28px 22px; }
+  .x-q { max-width: 900px; margin: 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 26px; }
+  .x-type { color: var(--muted); font-size: .9rem; margin-bottom: 8px; font-weight: 600; }
+  .x-stem { font-size: 1.12rem; font-weight: 500; margin-bottom: 18px; white-space: pre-wrap; }
+  .x-bot { display: flex; justify-content: space-between; align-items: center; padding: 10px 22px; background: #0e2a47; }
+  .x-btn { border: 1px solid #9fb6cf; background: #fff; color: #0e2a47; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; font-family: inherit; font-size: .92rem; }
+  .x-btn:disabled { opacity: .45; cursor: default; }
+  .x-btn.primary { background: #1f6fd1; border-color: #1f6fd1; color: #fff; }
+  .x-btn.danger { background: #c8372d; border-color: #c8372d; color: #fff; }
+  .x-btn.on { background: #f2b740; border-color: #f2b740; }
+  .x-q .x-btn { border-color: var(--line); }
+  .x-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+  .x-cell { text-align: left; border: 1.5px solid var(--line); background: var(--surface); color: var(--text); border-radius: 8px; padding: 8px 10px; cursor: pointer; display: grid; gap: 2px; font-family: inherit; }
+  .x-cell span { font-size: .75rem; color: var(--muted); }
+  .x-cell.inc { border-color: var(--warn); }
+  .x-cell.done { border-color: var(--ok); }
+  .x-cell.flag { box-shadow: inset 4px 0 0 #f2b740; }
+  .x-warn { position: fixed; inset: 0; background: rgba(5,10,8,.92); display: none; place-items: center; z-index: 1000; padding: 16px; }
+  .x-warn-box { background: var(--surface); color: var(--text); max-width: 520px; border-radius: 16px; padding: 28px; text-align: center; box-shadow: var(--shadow); }
+  .x-wm { position: fixed; inset: -50%; pointer-events: none; z-index: 90; display: flex; flex-wrap: wrap; gap: 80px 120px; transform: rotate(-24deg); opacity: .045; font-weight: 700; font-size: 1.1rem; color: var(--text); align-content: center; justify-content: center; }
+  @media print { body * { display: none !important; } body::after { content: "Printing is disabled during the exam."; display: block !important; } }
+</style>
+</head>
+<body>
+<header id="topbar"></header>
+<main id="exam"></main>
+<footer id="footer"></footer>
+<script src="js/common.js"></script>
+<script src="js/config.js"></script>
+<script src="js/qbank/d1.js"></script><script src="js/qbank/d2.js"></script><script src="js/qbank/d3.js"></script>
+<script src="js/qbank/d4.js"></script><script src="js/qbank/d5.js"></script><script src="js/qbank/d6.js"></script>
+<script>App.renderNav("exam.html");</script>
+<script src="js/exam.js"></script>
+</body>
+</html>

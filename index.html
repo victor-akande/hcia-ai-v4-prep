@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HCIA-AI V4.0 Prep</title>
+<meta name="description" content="Visual revision, 300+ practice questions and timed mock exams for Huawei HCIA-AI V4.0 (H13-311).">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header id="topbar"></header>
+<main class="wrap">
+  <section class="hero">
+    <div class="hero-grid">
+      <div>
+        <span class="pill">H13-311 · V4.0 · 90 min · Pass 600/1000</span>
+        <h1 style="margin-top:12px">See it. Remember it. <span style="color:var(--brand)">Pass it.</span></h1>
+        <p class="lead">Visual revision for Huawei HCIA-AI V4.0, with interactive 3D models, memory hooks and everyday Naija examples. It includes over 300 practice questions in Huawei's exam style and four timed 60-question mock exams.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <a class="btn" href="learn.html">Start revising</a>
+          <a class="btn secondary" href="practice.html">Practice questions</a>
+          <a class="btn secondary" href="exam.html">Mock exam (PC)</a>
+        </div>
+      </div>
+      <div class="hero-stage viewer" id="hero3d" style="margin:0"></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>How the exam is weighted</h2>
+    <p class="muted">These are the official V4.0 outline percentages. Spend your revision time in proportion: three domains make up 70% of your score.</p>
+    <div class="weightbar" id="wbar"></div>
+    <div class="grid c3" id="domains" style="margin-top:18px"></div>
+  </section>
+
+  <section class="section">
+    <div class="grid c4" id="stats"></div>
+  </section>
+
+  <section class="section">
+    <h2>How Huawei asks questions</h2>
+    <div class="grid c2">
+      <div class="card"><h3>✅ True or false</h3><p class="muted">One statement, two options. Look out for absolute words such as <i>only</i>, <i>always</i> and <i>never</i>, and for swapped definitions, such as "parameters are set manually".</p></div>
+      <div class="card"><h3>🔘 Single-choice</h3><p class="muted">Four options, one correct. Many questions are worded "Which of the following is <b>not</b>…", so read the stem twice.</p></div>
+      <div class="card"><h3>☑️ Multiple-choice</h3><p class="muted">Four or five options with two or more correct. Treat scoring as all-or-nothing: one missing or extra option loses the mark. Judge each option as true or false on its own.</p></div>
+      <div class="card"><h3>✍️ Fill in the blank</h3><p class="muted">Type one term or number, for example <code>Seq2Seq</code>, <code>0.001</code> or <code>harmonic</code>. Spelling counts, but capitals don't.</p></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Memory system built into every topic</h2>
+    <div class="grid c3">
+      <div class="card"><div class="hook" style="margin:0"><span class="ic">🧠</span><div><b>Memory hook</b>Mnemonics, acronyms and rhymes, such as "Ridge squares, Lasso ropes".</div></div></div>
+      <div class="card"><div class="naija" style="margin:0"><span class="ic">🇳🇬</span><div><b>Naija lens</b>Danfo buses, Mama Put, NEPA, POS agents and WAEC: everyday pictures that make abstract ideas stick.</div></div></div>
+      <div class="card"><div class="trap" style="margin:0"><span class="ic">⚠️</span><div><b>Exam trap</b>The exact swap or distractor Huawei likes to use, flagged before you meet it.</div></div></div>
+    </div>
+    <p class="muted small" style="margin-top:12px">Practice uses spaced repetition. A question you miss comes back in the <a href="review.html">Mistakes</a> deck the same day, then after 1, 3, 7 and 14 days as you get it right.</p>
+  </section>
+</main>
+<footer id="footer"></footer>
+<script src="js/common.js"></script>
+<script src="js/qbank/d1.js"></script><script src="js/qbank/d2.js"></script><script src="js/qbank/d3.js"></script>
+<script src="js/qbank/d4.js"></script><script src="js/qbank/d5.js"></script><script src="js/qbank/d6.js"></script>
+<script>
+App.renderNav("index.html");
+const wb = document.getElementById("wbar");
+wb.innerHTML = App.DOMAINS.map(d => `<div style="flex:${d.weight};background:${d.hex}" title="${d.name}">${d.weight}%</div>`).join("");
+document.getElementById("domains").innerHTML = App.DOMAINS.map(d => {
+  const p = App.domainProgress(d.id); const pct = p.total ? Math.round(100 * p.mastered / p.total) : 0;
+  return `<a class="card domain-card" style="--dc:${d.hex}" href="learn.html#d${d.id}">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start"><span style="font-size:1.6rem">${d.icon}</span><span class="weight">${d.weight}%</span></div>
+    <h3 style="margin:0">${d.name}</h3>
+    <div class="small muted">${p.total} questions · ${p.seen} attempted · ${p.mastered} mastered</div>
+    <div class="progress"><span style="width:${pct}%"></span></div></a>`;
+}).join("");
+const s = App.srs(); const ents = Object.values(s); const att = ents.reduce((a, e) => a + e.seen, 0), right = ents.reduce((a, e) => a + e.right, 0);
+const due = ents.filter(e => e.due <= Date.now() && e.box < 5 && e.wrong > 0).length;
+const hist = App.store.get("examHistory", []); const best = hist.reduce((m, h) => Math.max(m, h.score), 0);
+document.getElementById("stats").innerHTML = [
+  [App.bank().length, "questions in the bank"], [att, "answers given"], [att ? Math.round(100 * right / att) + "%" : "—", "practice accuracy"],
+  [due, "mistakes due for review"], [best || "—", "best mock score /1000"]
+].map(([v, l]) => `<div class="card stat"><span class="v">${v}</span><span class="l">${l}</span></div>`).join("");
+</script>
+<script type="module">
+import { mountModel } from "./js/models3d.js";
+try { mountModel(document.getElementById("hero3d"), "mlp"); } catch (e) { document.getElementById("hero3d").innerHTML = '<p class="muted" style="padding:20px">3D preview unavailable on this device.</p>'; }
+</script>
+</body>
+</html>

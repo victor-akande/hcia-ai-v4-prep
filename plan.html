@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Plan · HCIA-AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header id="topbar"></header>
+<main class="wrap section">
+  <h1>Your 4-week exam plan</h1>
+  <p class="muted" style="max-width:70ch">This plan assumes you have already been through the course once and are now preparing for the exam, at about 60–90 minutes a day. Short on time? Merge weeks 3 and 4 into one week. Tick off each day as you finish it; your ticks are saved in this browser.</p>
+  <div class="card" style="margin:16px 0"><div class="bars" id="overall"></div></div>
+  <div class="grid c2" id="weeks"></div>
+  <div class="card" style="margin-top:20px">
+    <h2>Rules for scoring 900+</h2>
+    <ul class="facts">
+      <li>Do the Mistakes deck <b>every day</b> before any new practice. Spaced repetition beats rereading.</li>
+      <li>For each multiple-choice option, say "true" or "false" on its own before you pick. That habit protects you from all-or-nothing marking.</li>
+      <li>Underline <i>not</i>, <i>only</i>, <i>always</i> and <i>never</i> in the question stem. Most trap questions turn on one of these words.</li>
+      <li>Book the real exam only when you score <b>850+ on two different mock exams in a row</b>.</li>
+      <li>Learn the numbers: 1956, 2014/2017, 175B, 671B/55 days, 0.001, 0.25, 99.9%, 2.2M/380k, 10,000×.</li>
+    </ul>
+  </div>
+</main>
+<footer id="footer"></footer>
+<script src="js/common.js"></script>
+<script>
+App.renderNav("plan.html");
+const W = [
+ { t: "Week 1: High-weight foundations (DL & FMs 30%)", days: [
+   "Learn → Deep Learning: perceptron, activations (open the Perceptron and Network 3D models)",
+   "Learn → training, gradient descent and optimisers (Gradient 3D model). Practice: 15 DL questions",
+   "Learn → regularisation and CNN (CNN 3D model; work out the output-size formula by hand 5 times)",
+   "Learn → RNN, LSTM and Seq2Seq (RNN 3D model). Practice: 15 DL questions",
+   "Learn → attention, Transformer, BERT/GPT and MoE (Attention and MoE 3D models)",
+   "Practice: all 60 DL questions. Review mistakes",
+   "Rest day: flashcards only (DL deck, 15 minutes)"] },
+ { t: "Week 2: Machine learning (20%) + PyTorch (20%)", days: [
+   "Learn → ML types, process and feature selection (k-means 3D model). Practice: 15 ML questions",
+   "Learn → bias/variance, metrics (work the cat example by hand), gradient descent",
+   "Learn → algorithms: regression, trees, SVM (SVM 3D model), k-NN, Bayes, ensembles. Practice: all 50 ML questions",
+   "Learn → frameworks, tensors (Tensor 3D model), static vs dynamic graphs",
+   "Learn → PyTorch modules, training loop, LeNet sizes. Practice: all 50 framework questions",
+   "Review the Mistakes deck. Re-read every Exam-trap box in ML and Frameworks",
+   "Mock Exam 1 on a PC, under exam conditions"] },
+ { t: "Week 3: Business process (15%) + Overview (10%) + Cutting-edge (5%)", days: [
+   "Learn → AI business process, evaluation, deployment",
+   "Learn → LLM training pipeline, parallelism (Parallel 3D model), LoRA (LoRA 3D model)",
+   "Learn → RLHF, evaluation benchmarks and metrics, prompt engineering. Practice: all 50 business-process questions",
+   "Learn → AI Overview (schools, DeepSeek, debates). Practice: all 50 overview questions",
+   "Learn → Cutting-edge applications. Practice: all 50 cutting-edge questions",
+   "Mistakes deck plus all flashcards",
+   "Mock Exam 2. Note your two weakest domains"] },
+ { t: "Week 4: Exam simulation & polish", days: [
+   "Re-learn your weakest domain from the Mock 2 report. Practice only the questions you got wrong",
+   "Mock Exam 3",
+   "Re-learn your second-weakest domain. Do the Mistakes deck",
+   "Mock Exam 4",
+   "Mistakes deck plus flashcards for the numbers (see rules below)",
+   "Light review only. Sleep early",
+   "Exam day: arrive early, check your ID, breathe 🙏"] },
+];
+const done = App.store.get("plan", {});
+function draw() {
+  let total = 0, n = 0;
+  document.getElementById("weeks").innerHTML = W.map((w, wi) => `<div class="card plan-week"><h3>${w.t}</h3>${w.days.map((d, di) => { const k = wi + "-" + di; total++; if (done[k]) n++; return `<label class="plan-day"><input type="checkbox" data-k="${k}" ${done[k] ? "checked" : ""}><span><b>Day ${wi * 7 + di + 1}.</b> ${d}</span></label>`; }).join("")}</div>`).join("");
+  document.getElementById("overall").innerHTML = `<div class="barrow"><span class="bl"><b>Plan progress</b></span><div class="track"><span style="width:${100 * n / total}%;background:var(--brand)"></span></div><b>${n}/${total}</b></div>`;
+  document.querySelectorAll("[data-k]").forEach(c => c.onchange = () => { done[c.dataset.k] = c.checked; App.store.set("plan", done); draw(); });
+}
+draw();
+</script>
+</body>
+</html>
