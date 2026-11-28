@@ -145,7 +145,10 @@
   function violation(type, detail = "") {
     if (!S || S.status !== "active") return;
     const t = now(); if (lastLog[type] && t - lastLog[type] < 1500) return; lastLog[type] = t;
-    const sev = MAJOR.has(type) ? "major" : "minor";
+    let sev = MAJOR.has(type) ? "major" : "minor";
+    // One real-world incident (e.g. Alt+Tab) often fires several events (blur + hidden + fullscreen exit).
+    // Count it once: further major events within 2 s are logged as part of the same incident.
+    if (sev === "major") { if (t - (lastLog.__major || 0) < 2000) { sev = "minor"; detail = (detail ? detail + " " : "") + "(same incident)"; } else lastLog.__major = t; }
     if (S.viol.length < 300) S.viol.push({ type, severity: sev, atSec: elapsed(), q: S.i + 1, detail: String(detail).slice(0, 120) });
     save(); updateViolBadge();
     const majors = S.viol.filter(v => v.severity === "major").length;
