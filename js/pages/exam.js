@@ -1,6 +1,7 @@
 /* Mock exam simulator — PC only, Pearson VUE-style, with integrity monitoring and telemetry. */
 (function () {
   const LIMIT_SEC = 90 * 60, NQ = 60, PASS = 600, MAX_MAJOR = 5, IDLE_MS = 5 * 60 * 1000;
+  App.renderShell("exam.html");
   const root = document.getElementById("exam");
   const T = window.TELEMETRY || {};
 
@@ -29,12 +30,7 @@
 
   // ---------- Mock composition (fixed per mock, weighted by outline) ----------
   function mockQuestions(m) {
-    const ids = [];
-    App.DOMAINS.forEach(d => {
-      const pool = App.shuffle(App.byDomain(d.id), App.rng(2026 + d.id)); const k = App.MOCK_SPLIT[d.id];
-      for (let i = 0; i < k; i++) ids.push(pool[((m - 1) * k + i) % pool.length].id);
-    });
-    return ids;
+    return window.MOCKQB.filter(q => q.m === m).sort((a, b) => a.d - b.d).map(q => q.id);
   }
 
   // ---------- State ----------
@@ -49,32 +45,32 @@
 
   // ---------- Screens ----------
   function blocked(reasons) {
-    root.innerHTML = `<div class="wrap"><div class="card" style="max-width:720px;margin:40px auto;text-align:center">
-      <div style="font-size:3rem">🖥️</div><h1>The mock exam runs only on a PC</h1>
+    root.innerHTML = `<div class="container"><div class="card" style="max-width:720px;margin:40px auto;text-align:center">
+      <h1>The mock exam runs only on a PC</h1>
       <p class="muted">Like the real Pearson VUE exam, the simulator needs a desktop or laptop with a keyboard, a mouse or trackpad, and full-screen mode.</p>
-      <ul class="facts" style="text-align:left;margin:16px 0">${reasons.map(r => `<li>${App.esc(r)}</li>`).join("")}</ul>
+      <ul class="stack" style="padding-left:1.2em" style="text-align:left;margin:16px 0">${reasons.map(r => `<li>${App.esc(r)}</li>`).join("")}</ul>
       <p class="muted">Everything else (visual revision, 3D models, practice questions, mistakes review) works on your phone.</p>
-      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn" href="learn.html">Go to revision</a><a class="btn secondary" href="practice.html">Practice questions</a></div></div></div>`;
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn" href="course.html">Go to the course</a><a class="btn secondary" href="practice.html">Practice questions</a></div></div></div>`;
   }
 
   function lobby() {
     const hist = App.store.get("examHistory", []);
-    root.innerHTML = `<div class="wrap section">
+    root.innerHTML = `<div class="container page">
       <h1>Mock exams</h1>
       <p class="muted" style="max-width:72ch">Each mock has 60 questions in 90 minutes, the same as the real HCIA-AI V4.0 exam. Questions are spread by the outline weights (6 / 12 / 18 / 12 / 9 / 3) and use all four question types. Each question is worth the same; the pass mark is 600/1000. Multiple-choice questions are marked all-or-nothing.</p>
-      <div class="grid c2" style="margin-top:16px">${[1, 2, 3, 4].map(m => { const h = hist.filter(x => x.mock === m); const best = h.reduce((a, x) => Math.max(a, x.score), 0);
-        return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Mock Exam ${m}</h2>${h.length ? `<span class="pill ${best >= PASS ? "ok" : "bad"}">Best ${best}</span>` : `<span class="pill">Not attempted</span>`}</div>
+      <div class="grid g2" style="margin-top:16px">${[1, 2, 3, 4].map(m => { const h = hist.filter(x => x.mock === m); const best = h.reduce((a, x) => Math.max(a, x.score), 0);
+        return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Mock Exam ${m}</h2>${h.length ? `<span class="badge ${best >= PASS ? "ok" : "bad"}">Best ${best}</span>` : `<span class="badge">Not attempted</span>`}</div>
         <p class="muted small" style="margin:8px 0 14px">60 questions · 90 minutes · ${h.length} attempt(s)</p><button class="btn" data-m="${m}">Begin check-in</button></div>`; }).join("")}</div>
       ${hist.length ? `<div class="card" style="margin-top:20px"><h3>Your attempts on this device</h3><div class="tbl-wrap"><table class="tbl"><tr><th>Date</th><th>Mock</th><th>Score</th><th>Result</th><th>Time</th><th>Violations</th></tr>
-      ${hist.slice().reverse().map(h => `<tr><td>${new Date(h.at).toLocaleString()}</td><td>${h.mock}</td><td><b>${h.score}</b></td><td>${h.score >= PASS ? "✅ Pass" : "❌ Fail"}</td><td>${fmtT(h.dur)}</td><td>${h.viol}</td></tr>`).join("")}</table></div></div>` : ""}
+      ${hist.slice().reverse().map(h => `<tr><td>${new Date(h.at).toLocaleString()}</td><td>${h.mock}</td><td><b>${h.score}</b></td><td>${h.score >= PASS ? "Pass" : "Below pass"}</td><td>${fmtT(h.dur)}</td><td>${h.viol}</td></tr>`).join("")}</table></div></div>` : ""}
     </div>`;
     root.querySelectorAll("[data-m]").forEach(b => b.onclick = () => checkin(+b.dataset.m));
   }
 
   function checkin(m) {
     const last = App.store.get("candidateName", "");
-    root.innerHTML = `<div class="wrap"><div class="card" style="max-width:760px;margin:28px auto">
-      <span class="pill">Step 1 of 3 · Candidate check-in</span><h1 style="margin-top:10px">Mock Exam ${m}</h1>
+    root.innerHTML = `<div class="container"><div class="card" style="max-width:760px;margin:28px auto">
+      <span class="badge">Step 1 of 3 · Candidate check-in</span><h1 style="margin-top:10px">Mock Exam ${m}</h1>
       <label class="field" style="margin-top:12px">Full name, as it appears on your ID<input class="txt" id="cname" maxlength="80" value="${App.esc(last)}" autocomplete="name"></label>
       <div class="card" style="margin-top:16px;background:var(--surface-2);box-shadow:none"><h3>Data collected during this practice exam</h3>
         <p class="small" style="margin:0">If you continue, this site will record and send to the site owner's private results database: <b>your name, device type, operating system, browser, screen size, time zone, start and end times, time spent, score, results by domain and question type, and every exam-security event</b> (tab or window switches, leaving full screen, copy or paste attempts, developer tools and similar). No other personal data is collected. The report is also shown to you at the end.</p></div>
@@ -90,9 +86,9 @@
   }
 
   function rules(m, name) {
-    root.innerHTML = `<div class="wrap"><div class="card" style="max-width:820px;margin:28px auto">
-      <span class="pill">Step 2 of 3 · Exam rules (Pearson VUE-style conditions)</span><h1 style="margin-top:10px">Before you begin</h1>
-      <ul class="facts">
+    root.innerHTML = `<div class="container"><div class="card" style="max-width:820px;margin:28px auto">
+      <span class="badge">Step 2 of 3 · Exam rules (Pearson VUE-style conditions)</span><h1 style="margin-top:10px">Before you begin</h1>
+      <ul class="stack" style="padding-left:1.2em">
         <li>The exam runs in <b>full screen</b>. Pressing Esc, switching tabs or windows, or minimising the browser is logged as a <b>violation</b>.</li>
         <li>Copying, pasting, right-clicking, printing, screenshot keys and developer tools are blocked, and each attempt is logged.</li>
         <li>Use <b>one monitor only</b>. Close other apps, chat tools and notes. You may not leave your seat or talk to anyone.</li>
@@ -116,9 +112,9 @@
     checks.push(["Developer tools closed", !devtoolsOpen()]);
     checks.push(["Window large enough", innerWidth >= 1000 && innerHeight >= 560]);
     const ok = checks.every(c => c[1]);
-    root.innerHTML = `<div class="wrap"><div class="card" style="max-width:720px;margin:28px auto">
-      <span class="pill">Step 3 of 3 · System check</span><h1 style="margin-top:10px">System check</h1>
-      <ul class="facts">${checks.map(([l, v]) => `<li>${v ? "✅" : "❌"} ${l}</li>`).join("")}</ul>
+    root.innerHTML = `<div class="container"><div class="card" style="max-width:720px;margin:28px auto">
+      <span class="badge">Step 3 of 3 · System check</span><h1 style="margin-top:10px">System check</h1>
+      <ul class="stack" style="padding-left:1.2em">${checks.map(([l, v]) => `<li>${v ? "✅" : "❌"} ${l}</li>`).join("")}</ul>
       ${ok ? `<p class="muted">All checks passed. When you click <b>Start exam</b>, the browser goes full screen and the 90-minute timer starts.</p>` :
         `<p style="color:var(--danger)">Fix the failed checks first: disconnect extra monitors, close developer tools (F12), and maximise the window. Then re-run the check.</p>`}
       <div style="margin-top:18px;display:flex;gap:10px">${ok ? `<button class="btn" id="start">Start exam</button>` : `<button class="btn" id="re">Re-run check</button>`}<button class="btn secondary" id="back">Cancel</button></div></div></div>`;
@@ -194,13 +190,13 @@
 
   function showWarn(msg) {
     let w = document.getElementById("warn"); if (!w) { w = document.createElement("div"); w.id = "warn"; w.className = "x-warn"; document.body.appendChild(w); }
-    w.innerHTML = `<div class="x-warn-box"><div style="font-size:2rem">⚠️</div><h2>Exam security warning</h2><p>${App.esc(msg)}</p><button class="btn" id="wok">I understand, return to exam</button></div>`;
+    w.innerHTML = `<div class="x-warn-box"><h2>Exam security warning</h2><p>${App.esc(msg)}</p><button class="btn" id="wok">I understand, return to exam</button></div>`;
     w.style.display = "grid"; document.getElementById("wok").onclick = async () => { w.style.display = "none"; if (!document.fullscreenElement) { try { await document.documentElement.requestFullscreen(); } catch (e) {} } };
   }
   function showFsGate() {
     if (!S || S.status !== "active") return;
     let g = document.getElementById("fsgate"); if (!g) { g = document.createElement("div"); g.id = "fsgate"; g.className = "x-warn"; document.body.appendChild(g); }
-    g.innerHTML = `<div class="x-warn-box"><div style="font-size:2rem">⛶</div><h2>Return to full screen</h2><p>The exam is hidden until you go back to full screen. The timer is still running.</p><button class="btn" id="fsb">Return to full screen</button></div>`;
+    g.innerHTML = `<div class="x-warn-box"><h2>Return to full screen</h2><p>The exam is hidden until you go back to full screen. The timer is still running.</p><button class="btn" id="fsb">Return to full screen</button></div>`;
     g.style.display = "grid"; document.getElementById("fsb").onclick = async () => { try { await document.documentElement.requestFullscreen(); } catch (e) {} };
   }
   function hideFsGate() { const g = document.getElementById("fsgate"); if (g) g.style.display = "none"; }
@@ -236,7 +232,7 @@
     document.getElementById("nextb").textContent = S.i === NQ - 1 ? "Review ▶" : "Next ▶";
     const typeHint = { single: "(Single-choice question)", multi: "(Multiple-choice question) Select all correct answers.", tf: "(True or false question)", fill: "(Fill-in-the-blank question)" }[q.t];
     const inputType = q.t === "multi" ? "checkbox" : "radio";
-    document.getElementById("xbody").innerHTML = `<div class="x-q"><div class="x-type">${typeHint}</div><div class="x-stem">${App.fmt(q.q)}</div>
+    document.getElementById("xbody").innerHTML = `<div class="x-q"><div class="x-type">${typeHint}</div><div class="x-stem">${App.fmt(q.q)}</div>${q.code ? `<pre><code>${App.esc(q.code)}</code></pre>` : ""}
       ${q.t === "fill" ? `<input class="fill-input" id="xfill" autocomplete="off" spellcheck="false" placeholder="Type your answer" value="${App.esc(a || "")}">` :
       `<div class="opts">${order.map((oi, k) => `<label class="opt ${a && a.includes(oi) ? "sel" : ""}"><input type="${inputType}" name="xo" value="${oi}" ${a && a.includes(oi) ? "checked" : ""}><span class="letter">${String.fromCharCode(65 + k)}.</span><span>${App.fmt(opts[oi])}</span></label>`).join("")}</div>`}</div>`;
     const body = document.getElementById("xbody");
@@ -310,40 +306,39 @@
 
   function showReport(rep, fresh) {
     const R = rep.result, I = rep.integrity; const pass = R.passed;
-    const evRows = I.events.map(v => `<tr><td>${fmtT(v.atSec)}</td><td>${v.severity === "major" ? "🔴 Major" : "🟡 Minor"}</td><td>${App.esc(labelOf(v.type))}</td><td>Q${v.q}</td><td>${App.esc(v.detail)}</td></tr>`).join("");
-    root.innerHTML = `<div class="wrap section">
+    const evRows = I.events.map(v => `<tr><td>${fmtT(v.atSec)}</td><td>${v.severity === "major" ? "Major" : "Minor"}</td><td>${App.esc(labelOf(v.type))}</td><td>Q${v.q}</td><td>${App.esc(v.detail)}</td></tr>`).join("");
+    root.innerHTML = `<div class="container page">
       <div class="card" style="border-top:6px solid ${pass ? "var(--ok)" : "var(--danger)"}">
         <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center">
-          <div><span class="pill">Score report · Mock Exam ${rep.mock}</span><h1 style="margin:10px 0 4px">${App.esc(rep.candidate.name)}</h1><div class="muted small">${new Date(rep.timing.startedAt).toLocaleString()} · ${rep.device.os} · ${rep.device.browser} · ${rep.device.screen}</div></div>
-          <div style="text-align:right"><div style="font-family:var(--display);font-size:3rem;font-weight:700;color:${pass ? "var(--ok)" : "var(--danger)"}">${R.score}<span style="font-size:1.2rem;color:var(--muted)"> / 1000</span></div><div class="pill ${pass ? "ok" : "bad"}">${I.status === "terminated" ? "TERMINATED" : pass ? "PASS" : "FAIL"} · pass mark ${R.passScore}</div></div></div>
-        <div class="grid c4" style="margin-top:18px">
-          <div class="stat"><span class="v">${R.correct}/${R.total}</span><span class="l">correct</span></div>
-          <div class="stat"><span class="v">${fmtT(rep.timing.durationSec)}</span><span class="l">time spent (of 1:30:00)</span></div>
-          <div class="stat"><span class="v">${R.unanswered}</span><span class="l">unanswered</span></div>
-          <div class="stat"><span class="v" style="color:${I.majorEvents ? "var(--danger)" : "var(--ok)"}">${I.totalEvents}</span><span class="l">integrity events (${I.majorEvents} major)</span></div></div>
+          <div><span class="badge">Score report · Mock Exam ${rep.mock}</span><h1 style="margin:10px 0 4px">${App.esc(rep.candidate.name)}</h1><div class="muted small">${new Date(rep.timing.startedAt).toLocaleString()} · ${rep.device.os} · ${rep.device.browser} · ${rep.device.screen}</div></div>
+          <div style="text-align:right"><div style="font-family:var(--display);font-size:3rem;font-weight:700;color:${pass ? "var(--ok)" : "var(--danger)"}">${R.score}<span style="font-size:1.2rem;color:var(--muted)"> / 1000</span></div><div class="badge ${pass ? "ok" : "bad"}">${I.status === "terminated" ? "TERMINATED" : pass ? "PASS" : "FAIL"} · pass mark ${R.passScore}</div></div></div>
+        <div class="grid g4" style="margin-top:18px">
+          <div class="kpi"><span class="value">${R.correct}/${R.total}</span><span class="label">correct</span></div>
+          <div class="kpi"><span class="value">${fmtT(rep.timing.durationSec)}</span><span class="label">time spent (of 1:30:00)</span></div>
+          <div class="kpi"><span class="value">${R.unanswered}</span><span class="label">unanswered</span></div>
+          <div class="kpi"><span class="value" style="color:${I.majorEvents ? "var(--danger)" : "var(--ok)"}">${I.totalEvents}</span><span class="label">integrity events (${I.majorEvents} major)</span></div></div>
         <p class="small muted" id="tstatus" style="margin-top:12px">${fresh ? "Sending report…" : ""}</p></div>
 
-      <div class="grid c2" style="margin-top:18px">
+      <div class="grid g2" style="margin-top:18px">
         <div class="card"><h2>Section performance</h2><div class="bars">${R.byDomain.map(d => { const D = App.DOMAINS[d.id - 1]; return `<div class="barrow"><span class="bl">${D.icon} ${D.short}</span><div class="track"><span style="width:${d.pct}%;background:${D.hex}"></span></div><b>${d.correct}/${d.total}</b></div>`; }).join("")}</div>
-          <div class="naija" style="margin-top:16px"><span class="ic">💪</span><div><b>Strongest</b>${R.strongest.map(App.esc).join(", ")}</div></div>
-          <div class="trap"><span class="ic">🎯</span><div><b>Weakest: revise this first</b>${R.weakest.map(App.esc).join(", ")}</div></div></div>
+          <div class="box takeaways"><h3>Strongest</h3><div>${R.strongest.map(App.esc).join(", ")}</div></div>
+          <div class="box traps"><h3>Weakest: revise this first</h3><div>${R.weakest.map(App.esc).join(", ")}</div></div></div>
         <div class="card"><h2>By question type</h2><div class="bars">${Object.entries(R.byType).filter(([, v]) => v.total).map(([t, v]) => `<div class="barrow"><span class="bl">${App.typeLabel(t)}</span><div class="track"><span style="width:${100 * v.correct / v.total}%;background:var(--brand)"></span></div><b>${v.correct}/${v.total}</b></div>`).join("")}</div>
           <h3 style="margin-top:18px">Integrity verdict</h3><p><b>${App.esc(I.verdict)}</b>${rep.timing.endReason ? ` · ${App.esc(rep.timing.endReason)}` : ""}</p>
-          ${Object.keys(I.countsByType).length ? `<ul class="facts">${Object.entries(I.countsByType).map(([k, v]) => `<li>${App.esc(labelOf(k))}: <b>${v}</b></li>`).join("")}</ul>` : `<p class="muted">No tab switches, full-screen exits or blocked actions were recorded. 👏</p>`}</div></div>
+          ${Object.keys(I.countsByType).length ? `<ul class="stack" style="padding-left:1.2em">${Object.entries(I.countsByType).map(([k, v]) => `<li>${App.esc(labelOf(k))}: <b>${v}</b></li>`).join("")}</ul>` : `<p class="muted">No tab switches, full-screen exits or blocked actions were recorded. 👏</p>`}</div></div>
 
       ${I.events.length ? `<div class="card" style="margin-top:18px"><h2>Integrity event log</h2><div class="tbl-wrap"><table class="tbl"><tr><th>Time</th><th>Severity</th><th>Event</th><th>On</th><th>Detail</th></tr>${evRows}</table></div></div>` : ""}
 
-      <div class="card" style="margin-top:18px"><h2>Answer review</h2><p class="muted small">See why each answer is right or wrong. Questions you missed have been added to your Mistakes deck.</p><div id="arev"></div></div>
-      <div style="margin:18px 0;display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="exam.html">Back to mock exams</a><a class="btn secondary" href="review.html">Mistakes deck</a><a class="btn secondary" href="learn.html#d${App.DOMAINS.find(d => d.name === R.weakest[0]).id}">Revise weakest domain</a></div></div>`;
+      <div class="card" style="margin-top:18px"><h2>Answer review</h2><p class="muted small">See why each answer is right or wrong. Mock questions are kept separate from the practice bank, so re-sitting a mock still tests you on unseen wording.</p><div id="arev"></div></div>
+      <div style="margin:18px 0;display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="exam.html">Back to mock exams</a><a class="btn secondary" href="review.html">Review deck</a><a class="btn secondary" href="course.html">Revise weakest domain</a></div></div>`;
     // answer review + feed SRS
     const box = document.getElementById("arev");
     box.innerHTML = rep.answers.map((a, i) => { const q = App.byId(a.id); const D = App.DOMAINS[q.d - 1];
-      if (fresh) App.recordAnswer(q.id, a.ok);
       const opts = App.optionsOf(q); const corr = q.t === "fill" ? q.a.join(" / ") : q.a.map(x => opts[x]).join("; ");
-      return `<details class="card" style="margin-bottom:8px;box-shadow:none;padding:12px 14px"><summary style="cursor:pointer"><b>${a.ok ? "✅" : "❌"} Q${i + 1}</b> · <span class="tag" style="background:${D.hex};color:#fff">${D.short}</span> ${App.fmt(q.q).slice(0, 140)}${q.q.length > 140 ? "…" : ""}</summary>
-        <div style="margin-top:10px"><div class="qtext" style="font-size:1rem">${App.fmt(q.q)}</div><p><b>Correct answer:</b> ${App.esc(corr)}</p>
+      return `<details class="card" style="margin-bottom:8px;box-shadow:none;padding:12px 14px"><summary style="cursor:pointer"><b>${a.ok ? "Correct" : "Incorrect"} Q${i + 1}</b> · <span class="tag" style="background:${D.hex};color:#fff">${D.short}</span> ${App.fmt(q.q).slice(0, 140)}${q.q.length > 140 ? "…" : ""}</summary>
+        <div style="margin-top:10px"><div class="qtext" style="font-size:1rem">${App.fmt(q.q)}</div>${q.code ? `<pre><code>${App.esc(q.code)}</code></pre>` : ""}<p><b>Correct answer:</b> ${App.esc(corr)}</p>
         ${q.t === "fill" ? "" : `<ul class="why">${opts.map((o, k) => `<li class="${q.a.includes(k) ? "r" : "x"}"><b>${App.esc(o)}</b>${App.esc(q.x[k])}</li>`).join("")}</ul>`}
-        <div class="hook"><span class="ic">💡</span><div><b>Key idea</b>${App.esc(q.e)}</div></div></div></details>`; }).join("");
+        <div class="keyidea"><b>Key idea.</b> ${App.esc(q.e)}</div></div></details>`; }).join("");
   }
 
   // ---------- Boot ----------
@@ -355,7 +350,7 @@
     if (prev && prev.status === "active") {
       S = prev; S.reloads = (S.reloads || 0) + 1;
       if (now() >= S.endsAt) { S.viol.push({ type: "page_reload", severity: "major", atSec: elapsed(), q: S.i + 1, detail: "Reloaded after time expired" }); submit("time_up", "Time expired"); return; }
-      root.innerHTML = `<div class="wrap"><div class="card" style="max-width:640px;margin:40px auto;text-align:center"><h1>Resume exam</h1><p>The page was reloaded during your exam. This has been <b>logged as a violation</b> and the timer kept running.</p><button class="btn" id="res">Return to full screen and resume</button></div></div>`;
+      root.innerHTML = `<div class="container"><div class="card" style="max-width:640px;margin:40px auto;text-align:center"><h1>Resume exam</h1><p>The page was reloaded during your exam. This has been <b>logged as a violation</b> and the timer kept running.</p><button class="btn" id="res">Return to full screen and resume</button></div></div>`;
       document.getElementById("res").onclick = async () => { try { await document.documentElement.requestFullscreen(); } catch (e) {} S.status = "active"; runExam(); violation("page_reload", `Reload #${S.reloads}`); };
       return;
     }

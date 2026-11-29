@@ -1,11 +1,14 @@
-# HCIA-AI V4.0 Prep
+# HCIA-AI V4.0 Exam Preparation Programme
 
-A visual revision and mock-exam site for the Huawei **HCIA-AI V4.0 (H13-311)** certification. It is a static site with no build step, hosted on GitHub Pages.
+This is a static learning portal (GitHub Pages, no build step) that prepares candidates for Huawei **HCIA-AI V4.0 (H13-311)** in 21 days at about 3 hours a day.
 
-- **Learn**: visual revision for all six outline domains, with memory hooks, Naija analogies, exam-trap call-outs, diagrams, flashcards and 12 interactive Three.js models.
-- **Practice**: 310 original questions in Huawei's style (true/false, single-choice, multiple-choice, fill-in-the-blank). Each option comes with a reason it is right or wrong.
-- **Mistakes**: a Leitner spaced-repetition deck built from your wrong answers.
-- **Mock exams**: four 60-question, 90-minute simulations weighted by the outline (6/12/18/12/9/3). They run on a PC only, in full screen, with integrity monitoring and a score report.
-- **Telemetry**: each mock report is sent through `repository_dispatch` to a public relay repo, whose workflow validates it and writes it into a private data repo (`db.json`, `db.csv`, `SUMMARY.md`). Run `scripts/configure-telemetry.sh` once to connect the site.
+- **Course**: 43 modules of full study notes across the six outline domains. Each module includes objectives, worked examples, key takeaways, exam traps, a workplace scenario and a self-check.
+- **Interactive labs**: 19 guided, step-by-step visualisations (3D with Three.js, and 2D SVG), each with narration, live calculations and an exam summary.
+- **Practice**: about 600 original exam-standard questions (recall, application and analysis; single-choice, multiple-choice, true/false and fill-in), with an explanation for every option. Study and timed test modes are available.
+- **Review**: Leitner spaced repetition of every missed question.
+- **Mock exams**: four mock exams drawn from a separate pool of 240 mock-only questions (60 per exam, 90 minutes, weighted 6/12/18/12/9/3). They run on a PC only, with Pearson VUE-style integrity monitoring, a score report and optional telemetry to a private results repository (`scripts/configure-telemetry.sh`).
+- **21-day plan, dashboard and reference**: takeaways, a glossary and flashcards.
 
-The questions are original practice material and are not real exam questions. This site is not affiliated with Huawei or Pearson VUE.
+Page shells are generated from `pages/*.body.html` by `python3 tools/pages.py`.
+
+All questions are original practice material, not real exam questions. This programme is not affiliated with Huawei or Pearson VUE.
