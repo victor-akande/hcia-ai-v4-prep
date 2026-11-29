@@ -1,84 +1,67 @@
 (function () {
   App.renderShell("index.html");
   const root = document.getElementById("dash");
-  const p = App.profile();
-  const today = new Date().toISOString().slice(0, 10);
-
-  if (!p) {
-    root.innerHTML = `<div class="grid" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start">
-      <div class="card" style="padding:32px">
-        <span class="badge brand">HCIA-AI V4.0 · Exam code H13-311</span>
-        <h1 style="margin-top:14px;font-size:1.9rem">A structured 21-day programme to pass HCIA-AI V4.0</h1>
-        <p class="muted" style="font-size:1.02rem">This programme is built for working professionals with about three hours a day. It covers every topic in the official outline through full study notes, guided interactive labs, about 600 exam-standard practice questions and four timed mock exams that run under Pearson VUE-style conditions.</p>
-        <div class="grid g2" style="margin-top:18px">
-          <div><b>Learn</b><p class="small muted">43 modules across the six exam domains, with worked examples, takeaways and the traps examiners set.</p></div>
-          <div><b>Practise</b><p class="small muted">Single-choice, multiple-choice, true/false and fill-in-the-blank items at recall, application and analysis level.</p></div>
-          <div><b>Retain</b><p class="small muted">Spaced repetition schedules every question you miss until you have it right several times.</p></div>
-          <div><b>Simulate</b><p class="small muted">Four separate 60-question, 90-minute mock exams with a full score report by domain.</p></div>
-        </div>
-      </div>
-      <div class="card" style="padding:28px">
-        <h2>Set up your programme</h2>
-        <p class="small muted">Your details stay in this browser and are used to personalise the plan.</p>
-        <div class="stack">
-          <label class="field">Full name<input class="input" id="pName" autocomplete="name"></label>
-          <label class="field">Programme start date<input class="input" type="date" id="pStart" value="${today}"></label>
-          <label class="field">Planned exam date (optional)<input class="input" type="date" id="pExam"></label>
-          <button class="btn block" id="pGo">Start the programme</button>
-          <p class="small" id="pErr" style="color:var(--bad)"></p>
-        </div>
-      </div></div>
-      <div class="card" style="margin-top:20px"><h3>Exam at a glance</h3><div class="grid g4">
-        <div class="kpi"><span class="label">Duration</span><span class="value">90 min</span></div>
-        <div class="kpi"><span class="label">Pass mark</span><span class="value">600 / 1000</span></div>
-        <div class="kpi"><span class="label">Question types</span><span class="value" style="font-size:1rem;font-weight:600">True/false, single-choice, multiple-choice, fill-in-the-blank</span></div>
-        <div class="kpi"><span class="label">Languages</span><span class="value" style="font-size:1rem;font-weight:600">English, Chinese</span></div></div></div>`;
-    document.getElementById("pGo").onclick = () => {
-      const name = document.getElementById("pName").value.trim().replace(/\s+/g, " ");
-      if (name.length < 3) { document.getElementById("pErr").textContent = "Please enter your full name."; return; }
-      App.setProfile({ name, start: document.getElementById("pStart").value || today, exam: document.getElementById("pExam").value || null });
-      location.reload();
-    };
-    return;
-  }
-
-  const day = App.dayNumber(); const plan = App.plan(); const pd = App.planDone(); const doneMods = App.done();
-  const mods = App.allModules(); const nDone = mods.filter(m => doneMods[m.id]).length;
+  const mods = App.allModules(); const done = App.done();
   const srs = App.srs(); const ents = Object.values(srs); const att = ents.reduce((a, e) => a + e.seen, 0), right = ents.reduce((a, e) => a + e.right, 0);
-  const seenQ = App.bank().filter(q => srs[q.id]).length;
-  const hist = App.store.get("examHistory", []); const avg = hist.length ? Math.round(hist.reduce((a, h) => a + h.score, 0) / hist.length) : null; const best = hist.reduce((m, h) => Math.max(m, h.score), 0);
-  const due = App.dueMistakes().length;
-  const todayPlan = plan[day - 1];
-  const next = mods.find(m => !doneMods[m.id]);
-  const daysToExam = p.exam ? Math.ceil((new Date(p.exam + "T00:00:00") - new Date()) / 864e5) : null;
-  // readiness: weighted mastery
-  const readiness = Math.round(App.DOMAINS.reduce((a, D) => { const s = App.domainStats(D.id); return a + D.weight * (s.total ? s.mastered / s.total : 0); }, 0));
+  const hist = App.store.get("examHistory", []); const best = hist.reduce((m, h) => Math.max(m, h.score), 0);
+  const due = App.dueMistakes().length; const last = App.moduleById(App.store.get("lastModule", "")) || null;
+  const nDone = mods.filter(m => done[m.id]).length;
+
+  function ring(pct, color, size = 64) { const r = size / 2 - 6, c = 2 * Math.PI * r;
+    return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--surface-3)" stroke-width="7"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c * pct / 100} ${c}" transform="rotate(-90 ${size / 2} ${size / 2})"/><text x="50%" y="54%" text-anchor="middle" font-size="14" font-weight="700" fill="var(--text)">${pct}%</text></svg>`; }
+
+  const labs = [["attention", "Self-attention", "How a Transformer decides which words matter"], ["cnn", "Convolution & pooling", "Kernels, stride, padding and feature maps"], ["gradient", "Gradient descent", "BGD, SGD, momentum and Adam on a loss surface"],
+    ["confusion", "Confusion matrix", "Precision, recall, F1 and the threshold"], ["lora", "LoRA fine-tuning", "Why training 0.39% of the weights is enough"], ["parallel", "Parallel training", "Data, tensor and pipeline parallelism"]];
 
   root.innerHTML = `
-    <div class="page-head"><div><h1>Welcome back, ${App.esc(p.name.split(" ")[0])}</h1><p>Day ${day} of 21${daysToExam !== null ? ` · ${daysToExam >= 0 ? daysToExam + " day(s) to your exam" : "exam date passed"}` : ""}. ${todayPlan ? `Today's focus: <b>${App.esc(todayPlan.title)}</b>.` : ""}</p></div>
-      <div class="row">${next ? `<a class="btn" href="module.html?id=${next.id}">Continue: Module ${next.id}</a>` : `<a class="btn" href="exam.html">Take a mock exam</a>`}<a class="btn secondary" href="plan.html">View full plan</a></div></div>
-    <div class="grid g4" style="margin-bottom:16px">
-      <div class="card"><div class="kpi"><span class="label">Course progress</span><span class="value">${mods.length ? Math.round(100 * nDone / mods.length) : 0}%</span><span class="sub">${nDone} of ${mods.length} modules completed</span></div><div class="bar" style="margin-top:10px"><span style="width:${mods.length ? 100 * nDone / mods.length : 0}%"></span></div></div>
-      <div class="card"><div class="kpi"><span class="label">Practice accuracy</span><span class="value">${att ? Math.round(100 * right / att) + "%" : "–"}</span><span class="sub">${seenQ} of ${App.bank().length} questions attempted</span></div></div>
-      <div class="card"><div class="kpi"><span class="label">Mock exams</span><span class="value">${avg !== null ? avg : "–"}</span><span class="sub">${hist.length ? `Average of ${hist.length} attempt(s) · best ${best}` : "Not attempted yet · pass mark 600"}</span></div></div>
-      <div class="card"><div class="kpi"><span class="label">Exam readiness</span><span class="value">${readiness}%</span><span class="sub">Weighted share of questions mastered</span></div><div class="bar" style="margin-top:10px"><span style="width:${readiness}%;background:var(--accent)"></span></div></div>
-    </div>
-    <div class="split">
-      <div class="card"><div class="card-h"><h2>Today · Day ${day}</h2>${todayPlan ? `<span class="badge">${todayPlan.tasks.reduce((a, t) => a + t.min, 0)} min planned</span>` : ""}</div>
-        ${todayPlan ? `<div>${todayPlan.tasks.map(t => { const href = App.taskLink(t); return `<label class="task" style="padding:8px 0;border-bottom:1px solid var(--line)"><input type="checkbox" data-k="${t.k}" ${pd[t.k] ? "checked" : ""}><span style="flex:1">${href ? `<a href="${href}">${App.esc(t.label)}</a>` : App.esc(t.label)}<span class="mins">${t.min} min</span></span></label>`; }).join("")}</div>` : `<p class="muted">Lesson content is loading or unavailable.</p>`}
-        ${due ? `<div class="row" style="margin-top:14px"><span class="badge warn">${due} question(s) due for review</span><a class="btn sm secondary" href="review.html">Review now</a></div>` : ""}
+  <section class="card" style="padding:32px;margin-bottom:18px;background:linear-gradient(135deg,var(--surface) 55%,var(--brand-50))">
+    <div class="split" style="align-items:center">
+      <div>
+        <span class="badge brand">HCIA-AI V4.0 · Exam code H13-311</span>
+        <h1 style="margin:14px 0 8px;font-size:2rem">Revise HCIA-AI visually, at your own pace</h1>
+        <p class="muted" style="font-size:1.02rem;max-width:62ch">Every topic in the official outline is explained with study notes, worked examples and interactive labs that show how each idea works. Test yourself with exam-standard questions, revisit what you miss, and sit full mock exams when you feel ready. There is no schedule to follow; start anywhere.</p>
+        <div class="row" style="margin-top:16px">${last ? `<a class="btn" href="module.html?id=${last.id}">Continue: ${last.id} ${App.esc(last.title)}</a>` : `<a class="btn" href="course.html">Browse the topics</a>`}<a class="btn secondary" href="labs.html">Explore the labs</a><a class="btn secondary" href="practice.html">Practise questions</a></div>
       </div>
-      <div class="card"><div class="card-h"><h2>Domain readiness</h2><a class="small" href="course.html">Course</a></div>
-        <div class="bars">${App.DOMAINS.map(D => { const s = App.domainStats(D.id); const pct = s.total ? Math.round(100 * s.mastered / s.total) : 0; return `<div><div class="row small" style="justify-content:space-between;margin-bottom:4px"><span><span class="dot" style="background:${D.hex}"></span> ${App.esc(D.short)} <span class="muted">· ${D.weight}%</span></span><span class="muted">${s.acc !== null ? s.acc + "% acc" : "not started"}</span></div><div class="bar"><span style="width:${pct}%;background:${D.hex}"></span></div></div>`; }).join("")}</div>
-        <p class="xs muted" style="margin-top:12px">A question counts as mastered after you answer it correctly on at least two separate review cycles.</p></div>
+      <div class="grid g2" style="gap:12px">
+        <div class="kpi card flat"><span class="label">Exam length</span><span class="value">90 min</span></div>
+        <div class="kpi card flat"><span class="label">Pass mark</span><span class="value">600<span class="muted small"> / 1000</span></span></div>
+        <div class="kpi card flat"><span class="label">Question types</span><span class="sub" style="color:var(--text)">True/false, single-choice, multiple-choice, fill-in-the-blank</span></div>
+        <div class="kpi card flat"><span class="label">In this site</span><span class="sub" style="color:var(--text)">${mods.length} topics · ${App.bank().length} questions · 4 mock exams</span></div>
+      </div>
     </div>
-    ${hist.length ? `<div class="card" style="margin-top:16px"><div class="card-h"><h2>Mock exam history</h2><a class="small" href="exam.html">All mock exams</a></div><div class="tbl-wrap"><table class="tbl"><tr><th>Date</th><th>Exam</th><th>Score</th><th>Result</th><th>Integrity events</th></tr>${hist.slice(-6).reverse().map(h => `<tr><td>${new Date(h.at).toLocaleDateString()}</td><td>Mock ${h.mock}</td><td><b>${h.score}</b></td><td>${h.score >= App.PASS ? '<span class="badge ok">Pass</span>' : '<span class="badge bad">Below pass</span>'}</td><td>${h.viol}</td></tr>`).join("")}</table></div></div>` : ""}
-    <div class="row" style="margin-top:16px"><button class="btn ghost sm" id="reset">Change name or dates</button></div>`;
-  root.querySelectorAll("[data-k]").forEach(c => c.onchange = () => App.setPlanDone(c.dataset.k, c.checked));
-  document.getElementById("reset").onclick = () => {
-    const n = prompt("Full name", p.name); if (n === null) return;
-    const s = prompt("Programme start date (YYYY-MM-DD)", p.start); if (s === null) return;
-    const e = prompt("Exam date (YYYY-MM-DD, optional)", p.exam || ""); if (e === null) return;
-    App.setProfile({ name: n.trim() || p.name, start: /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : p.start, exam: /^\d{4}-\d{2}-\d{2}$/.test(e) ? e : null }); location.reload();
-  };
+  </section>
+
+  <section class="card" style="margin-bottom:18px">
+    <div class="card-h"><h2>What the exam covers</h2><span class="small muted">Share of exam marks by domain</span></div>
+    <div style="display:flex;height:40px;border-radius:8px;overflow:hidden;margin-bottom:18px">${App.DOMAINS.map(D => `<a href="#dom${D.id}" title="${App.esc(D.name)}: ${D.weight}%" style="flex:${D.weight};background:${D.hex};color:#fff;display:grid;place-items:center;font-weight:700;font-size:.85rem;text-decoration:none">${D.weight}%</a>`).join("")}</div>
+    <div class="grid g3">${App.DOMAINS.map(D => { const ms = App.modules(D.id); const s = App.domainStats(D.id); const pct = s.total ? Math.round(100 * s.mastered / s.total) : 0; const first = ms[0];
+      return `<a id="dom${D.id}" class="card flat" href="${first ? `module.html?id=${first.id}` : "course.html"}" style="display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center;color:var(--text);text-decoration:none;border-left:4px solid ${D.hex}">
+        ${ring(pct, D.hex)}<div><div class="xs muted" style="font-weight:700;text-transform:uppercase;letter-spacing:.04em">Domain ${D.id} · ${D.weight}%</div><div style="font-weight:650;margin:2px 0 4px">${App.esc(D.name)}</div>
+        <div class="small muted">${ms.length} topics · ${s.total} questions${s.acc !== null ? ` · ${s.acc}% accuracy` : ""}</div></div></a>`; }).join("")}</div>
+    <p class="xs muted" style="margin:12px 0 0">Rings show the share of each domain's questions you have mastered (answered correctly on repeated reviews).</p>
+  </section>
+
+  <section style="margin-bottom:18px">
+    <div class="card-h"><h2>See it working: featured interactive labs</h2><a class="small" href="labs.html">All 19 labs</a></div>
+    <div class="grid g3">${labs.map(([id, t, d], i) => { const D = App.DOMAINS[[2, 2, 2, 1, 4, 4][i]]; return `<a class="card" href="labs.html#${id}" style="color:var(--text);text-decoration:none;display:flex;gap:14px;align-items:flex-start">
+      <span style="width:44px;height:44px;border-radius:10px;background:${D.hex}1f;color:${D.hex};display:grid;place-items:center;flex:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 12l9-5M12 12v10M12 12L3 7"/></svg></span>
+      <span><b>${t}</b><br><span class="small muted">${d}</span></span></a>`; }).join("")}</div>
+  </section>
+
+  <section class="grid g4" style="margin-bottom:18px">
+    <a class="card" href="course.html" style="color:var(--text);text-decoration:none"><div class="kpi"><span class="label">Topics studied</span><span class="value">${nDone} / ${mods.length}</span><span class="sub">Open the course</span></div></a>
+    <a class="card" href="practice.html" style="color:var(--text);text-decoration:none"><div class="kpi"><span class="label">Practice accuracy</span><span class="value">${att ? Math.round(100 * right / att) + "%" : "–"}</span><span class="sub">${att} answers so far</span></div></a>
+    <a class="card" href="review.html" style="color:var(--text);text-decoration:none"><div class="kpi"><span class="label">Due for review</span><span class="value">${due}</span><span class="sub">Questions you missed earlier</span></div></a>
+    <a class="card" href="exam.html" style="color:var(--text);text-decoration:none"><div class="kpi"><span class="label">Best mock score</span><span class="value">${best || "–"}</span><span class="sub">${hist.length ? `${hist.length} attempt(s)` : "PC only · 60 questions"}</span></div></a>
+  </section>
+
+  <section class="card">
+    <h2>Ways to revise</h2>
+    <div class="grid g4">
+      <div><b>Read a topic</b><p class="small muted">Full notes with worked examples, the traps examiners set, and a short self-check at the end.</p><a class="small" href="course.html">Course</a></div>
+      <div><b>Watch a concept</b><p class="small muted">Step through an interactive lab, adjust the settings and watch the calculation change.</p><a class="small" href="labs.html">Interactive labs</a></div>
+      <div><b>Test yourself</b><p class="small muted">Filter by domain, topic, type and difficulty. Every option comes with an explanation.</p><a class="small" href="practice.html">Practice</a></div>
+      <div><b>Quick recap</b><p class="small muted">All takeaways, exam traps, a searchable glossary and flashcards on one page.</p><a class="small" href="reference.html">Reference</a></div>
+    </div>
+  </section>`;
 })();

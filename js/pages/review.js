@@ -4,11 +4,10 @@
   const due = App.dueMistakes().sort((a, b) => s[a.id].due - s[b.id].due);
   const later = App.bank().filter(q => s[q.id] && s[q.id].wrong > 0 && s[q.id].box < 5 && s[q.id].due > now);
   const boxes = [1, 2, 3, 4, 5].map(b => App.bank().filter(q => s[q.id] && s[q.id].box === b).length);
-  root.innerHTML = `<div class="page-head"><div><div class="crumbs"><a href="index.html">Dashboard</a> / Review</div><h1>Spaced-repetition review</h1><p>Every question you answer incorrectly enters this deck. A correct answer moves it to the next box and it returns after a longer gap (same day, then 1, 3, 7 and 14 days); a wrong answer sends it back to box 1. Clear your due questions every day before new practice.</p></div></div>
+  root.innerHTML = `<div class="page-head"><div><div class="crumbs"><a href="index.html">Home</a> / Review</div><h1>Spaced-repetition review</h1><p>Every question you answer incorrectly enters this deck. A correct answer moves it to the next box and it returns after a longer gap (same day, then 1, 3, 7 and 14 days); a wrong answer sends it back to box 1. Clearing your due questions before starting new practice is the most efficient way to make facts stick.</p></div></div>
     <div class="grid g4" style="margin-bottom:16px">
       <div class="card"><div class="kpi"><span class="label">Due now</span><span class="value">${due.length}</span></div></div>
       <div class="card"><div class="kpi"><span class="label">Scheduled later</span><span class="value">${later.length}</span></div></div>
-      ${boxes.map((n, i) => i < 2 ? "" : "").join("")}
       <div class="card"><div class="kpi"><span class="label">Mastered (box 3+)</span><span class="value">${boxes[2] + boxes[3] + boxes[4]}</span></div></div>
       <div class="card"><div class="kpi"><span class="label">Learning (box 1–2)</span><span class="value">${boxes[0] + boxes[1]}</span></div></div>
     </div>

@@ -2,7 +2,7 @@
   App.renderShell("reference.html");
   const root = document.getElementById("ref"); const tab = location.hash.slice(1) || "takeaways";
   const gloss = App.DOMAINS.flatMap(D => ((window.LESSONS[D.id] || {}).glossary || []).map(([t, d]) => ({ t, d, D })));
-  root.innerHTML = `<div class="page-head"><div><div class="crumbs"><a href="index.html">Dashboard</a> / Reference</div><h1>Reference and revision</h1><p>Condensed revision material drawn from every module: the takeaways and exam traps, a searchable glossary, and flashcards. Use this in the final week and on the day before your exam.</p></div>
+  root.innerHTML = `<div class="page-head"><div><div class="crumbs"><a href="index.html">Home</a> / Reference</div><h1>Reference and revision</h1><p>Condensed revision material drawn from every module: the takeaways and exam traps, a searchable glossary, and flashcards. Ideal for a quick recap before a practice session or the exam itself.</p></div>
     <div class="seg">${[["takeaways", "Takeaways & traps"], ["glossary", "Glossary"], ["cards", "Flashcards"]].map(([k, l]) => `<button data-t="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</div></div><div id="body"></div>`;
   const body = document.getElementById("body");
   function takeaways() {

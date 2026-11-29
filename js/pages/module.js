@@ -12,6 +12,7 @@ if (!m) {
   const D = App.DOMAINS[m.d - 1]; const idx = all.indexOf(m); const prev = all[idx - 1], next = all[idx + 1];
   const domMods = all.filter(x => x.d === m.d); const done = App.done();
   const qs = App.byMod(m.id);
+  App.store.set("lastModule", m.id);
   document.title = `Module ${m.id}: ${m.title} · HCIA-AI V4.0`;
   root.innerHTML = `
   <div class="reader">

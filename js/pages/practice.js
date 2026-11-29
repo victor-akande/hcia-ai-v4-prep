@@ -18,7 +18,7 @@
 
   const doms = pre.weak ? weakestDomains(2) : App.DOMAINS.map(d => d.id);
   root.innerHTML = `
-    <div class="page-head"><div><div class="crumbs"><a href="index.html">Dashboard</a> / Practice</div><h1>Practice questions</h1><p>Build a set from the ${App.bank().length}-question bank. <b>Study mode</b> explains every option straight after each answer. <b>Test mode</b> is timed with no feedback until the end, as in the real exam.</p></div></div>
+    <div class="page-head"><div><div class="crumbs"><a href="index.html">Home</a> / Practice</div><h1>Practice questions</h1><p>Build a set from the ${App.bank().length}-question bank. <b>Study mode</b> explains every option straight after each answer. <b>Test mode</b> is timed with no feedback until the end, as in the real exam.</p></div></div>
     <div class="split">
       <div class="card stack">
         <div><h3>Domains</h3><div class="chips">${App.DOMAINS.map(D => `<label class="chip"><input type="checkbox" name="dom" value="${D.id}" ${doms.includes(D.id) ? "checked" : ""}><span class="dot" style="background:${D.hex}"></span>${App.esc(D.short)} <span class="muted">(${App.byDomain(D.id).length})</span></label>`).join("")}</div></div>
@@ -35,7 +35,7 @@
         <div class="row"><button class="btn" id="study">Start in study mode</button><button class="btn secondary" id="test">Start in test mode</button><span class="small muted" id="count"></span></div>
       </div>
       <div class="card"><h3>Your bank coverage</h3><div class="bars">${App.DOMAINS.map(D => { const s = App.domainStats(D.id); return `<div><div class="row small" style="justify-content:space-between;margin-bottom:4px"><span>${App.esc(D.short)}</span><span class="muted">${s.seen}/${s.total} seen${s.acc !== null ? ` · ${s.acc}%` : ""}</span></div><div class="bar"><span style="width:${s.total ? 100 * s.seen / s.total : 0}%;background:${D.hex}"></span></div></div>`; }).join("")}</div>
-        <p class="small muted" style="margin-top:14px">Target: attempt every question at least once before Day 15, and keep your accuracy in each domain above 85%.</p></div>
+        <p class="small muted" style="margin-top:14px">A good benchmark before booking the exam: every question attempted at least once, and above 85% accuracy in each domain.</p></div>
     </div>`;
   const $ = s => root.querySelector(s);
   function select() {

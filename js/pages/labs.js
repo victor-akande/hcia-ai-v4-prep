@@ -11,4 +11,5 @@ root.innerHTML = groups.map(([g, ids]) => `<section><h2>${g}</h2><div class="sta
 root.querySelectorAll(".figure").forEach(f => f.dataset.launch = f.innerHTML);
 let active = null, box = null;
 function close() { if (active) active.dispose(); if (box) box.innerHTML = box.dataset.launch; active = null; box = null; }
+const want = location.hash.slice(1); if (want) { const f = root.querySelector(`.figure[data-fig="${want}"]`); if (f) { box = f; active = mountFigure(f, want, { onClose: close }); setTimeout(() => f.scrollIntoView({ block: "start" }), 60); } }
 root.addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (!b) return; const f = b.closest(".figure"); close(); box = f; active = mountFigure(f, f.dataset.fig, { onClose: close }); f.scrollIntoView({ behavior: "smooth", block: "start" }); });

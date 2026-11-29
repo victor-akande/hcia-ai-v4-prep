@@ -1,4 +1,4 @@
-/* Shared app core: domains, storage, profile, header/footer, question helpers, spaced repetition, 21-day plan. */
+/* Shared app core: domains, storage, profile, header/footer, question helpers, spaced repetition. */
 (function () {
   const DOMAINS = [
     { id: 1, name: "AI Overview", short: "AI Overview", weight: 10, hex: "#5b5fc7" },
@@ -22,16 +22,6 @@
   applyTheme();
   function toggleTheme() { const cur = document.documentElement.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); store.set("theme", cur === "dark" ? "light" : "dark"); applyTheme(); }
 
-  // ---------- Profile ----------
-  function profile() { return store.get("profile", null); }
-  function setProfile(p) { store.set("profile", p); }
-  function dayNumber() {
-    const p = profile(); if (!p || !p.start) return 1;
-    const s = new Date(p.start + "T00:00:00"); const n = new Date(); n.setHours(0, 0, 0, 0);
-    return Math.min(21, Math.max(1, Math.floor((n - s) / 864e5) + 1));
-  }
-  const initials = n => (n || "").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("") || "—";
-
   // ---------- Icons (inline SVG, stroke) ----------
   const ICON = {
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
@@ -40,18 +30,16 @@
 
   function renderShell(active) {
     const links = [
-      ["index.html", "Dashboard"], ["course.html", "Course"], ["plan.html", "21-Day Plan"], ["practice.html", "Practice"],
-      ["review.html", "Review"], ["exam.html", "Mock Exams"], ["labs.html", "Interactive Labs"], ["reference.html", "Reference"],
+      ["index.html", "Home"], ["course.html", "Course"], ["labs.html", "Interactive Labs"], ["practice.html", "Practice"],
+      ["review.html", "Review"], ["exam.html", "Mock Exams"], ["reference.html", "Reference"],
     ];
-    const p = profile();
     const h = document.getElementById("app-header");
     if (h) {
       h.className = "app-header";
       h.innerHTML = `<div class="container">
-        <a class="brand" href="index.html"><span class="brand-mark">AI</span><span>HCIA-AI V4.0<small>Exam Preparation Programme</small></span></a>
+        <a class="brand" href="index.html"><span class="brand-mark">AI</span><span>HCIA-AI V4.0<small>Visual Revision</small></span></a>
         <nav class="nav" id="nav">${links.map(([href, t]) => `<a href="${href}" ${active === href ? 'aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
         <div class="hdr-right">
-          ${p ? `<div class="user-chip"><span>Day ${dayNumber()} of 21</span><div class="avatar" title="${esc(p.name)}">${esc(initials(p.name))}</div></div>` : ""}
           <button class="icon-btn" id="themeBtn" aria-label="Toggle light or dark theme" title="Toggle theme">${ICON.sun}</button>
           <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open menu">${ICON.menu}</button>
         </div></div>`;
@@ -61,7 +49,7 @@
     const f = document.getElementById("app-footer");
     if (f) {
       f.className = "app-footer";
-      f.innerHTML = `<div class="container">Independent preparation programme for the Huawei HCIA-AI V4.0 (H13-311) certification, built from the official exam outline and course topics.
+      f.innerHTML = `<div class="container">Independent revision site for the Huawei HCIA-AI V4.0 (H13-311) certification, built from the official exam outline and course topics.
       Not affiliated with or endorsed by Huawei or Pearson VUE. All practice and mock questions are original and are not real exam questions. Your progress is stored in this browser only.</div>`;
     }
   }
@@ -115,59 +103,12 @@
   const done = () => store.get("modsDone", {});
   function setModDone(id, v) { const d = done(); if (v) d[id] = Date.now(); else delete d[id]; store.set("modsDone", d); }
 
-  // ---------- 21-day plan ----------
-  function plan() {
-    const mods = allModules(); if (!mods.length) return [];
-    const LESSON_DAYS = 14; const total = mods.reduce((a, m) => a + (m.minutes || 45), 0); const target = total / LESSON_DAYS;
-    const days = []; let cur = [], acc = 0;
-    mods.forEach((m, i) => {
-      cur.push(m); acc += m.minutes || 45;
-      const remainingMods = mods.length - i - 1, remainingDays = LESSON_DAYS - days.length - 1;
-      if ((acc >= target * 0.92 && remainingDays > 0) || remainingMods < remainingDays) { days.push(cur); cur = []; acc = 0; }
-    });
-    if (cur.length) days.push(cur);
-    const out = days.map((ms, i) => {
-      const lessonMin = ms.reduce((a, m) => a + (m.minutes || 45), 0);
-      const tasks = ms.map(m => ({ k: "mod:" + m.id, type: "module", id: m.id, label: `Study Module ${m.id}: ${m.title}`, min: m.minutes || 45 }));
-      const n = Math.max(20, Math.min(40, Math.round((170 - lessonMin) / 2)));
-      tasks.push({ k: `prac:${i + 1}`, type: "practice", mods: ms.map(m => m.id), n, label: `Practice set: ${n} questions on today's modules`, min: Math.round(n * 1.6) });
-      if (i > 0) tasks.push({ k: `rev:${i + 1}`, type: "review", label: "Review due mistakes (spaced repetition)", min: 20 });
-      return { day: i + 1, title: [...new Set(ms.map(m => DOMAINS[m.d - 1].short))].join(" · "), tasks };
-    });
-    const tail = [
-      { title: "Mock Exam 1 and debrief", tasks: [{ k: "mock:1", type: "mock", m: 1, label: "Mock Exam 1 (60 questions, 90 minutes, exam conditions)", min: 90 }, { k: "debrief:1", type: "debrief", label: "Read every explanation in the score report; note your two weakest domains", min: 40 }, { k: "rev:m1", type: "review", label: "Review due mistakes", min: 30 }] },
-      { title: "Targeted remediation", tasks: [{ k: "rem:1", type: "remediate", label: "Re-read the takeaways and traps for your weakest domain (Reference page)", min: 50 }, { k: "wprac:1", type: "weakpractice", label: "Practice 40 questions from your weakest domain (Analysis difficulty first)", min: 70 }, { k: "rev:r1", type: "review", label: "Review due mistakes", min: 30 }] },
-      { title: "Mock Exam 2 and debrief", tasks: [{ k: "mock:2", type: "mock", m: 2, label: "Mock Exam 2", min: 90 }, { k: "debrief:2", type: "debrief", label: "Debrief: list every concept you missed and find it in the lessons", min: 50 }, { k: "rev:m2", type: "review", label: "Review due mistakes", min: 30 }] },
-      { title: "Targeted remediation", tasks: [{ k: "rem:2", type: "remediate", label: "Re-study the modules behind your Mock 2 errors", min: 70 }, { k: "wprac:2", type: "weakpractice", label: "Practice 40 questions from your two weakest domains", min: 70 }, { k: "rev:r2", type: "review", label: "Review due mistakes", min: 30 }] },
-      { title: "Mock Exam 3 and full-bank sweep", tasks: [{ k: "mock:3", type: "mock", m: 3, label: "Mock Exam 3", min: 90 }, { k: "sweep:1", type: "unseen", label: "Attempt any practice questions you have not yet seen", min: 60 }, { k: "rev:m3", type: "review", label: "Review due mistakes", min: 30 }] },
-      { title: "Mock Exam 4 and numbers drill", tasks: [{ k: "mock:4", type: "mock", m: 4, label: "Mock Exam 4", min: 90 }, { k: "ref:1", type: "reference", label: "Reference: drill every number, date and default value in the takeaways", min: 60 }, { k: "rev:m4", type: "review", label: "Review due mistakes", min: 30 }] },
-      { title: "Final review", tasks: [{ k: "ref:2", type: "reference", label: "Read all takeaways and exam traps, domain by domain", min: 90 }, { k: "rev:f", type: "review", label: "Clear the mistakes deck", min: 45 }, { k: "rest", type: "note", label: "Rest. Confirm your Pearson VUE booking, ID and test-centre route", min: 15 }] },
-    ];
-    tail.forEach((t, i) => out.push({ day: out.length + 1, title: t.title, tasks: t.tasks }));
-    return out.slice(0, 21);
-  }
-  const planDone = () => store.get("planDone", {});
-  function setPlanDone(k, v) { const d = planDone(); if (v) d[k] = Date.now(); else delete d[k]; store.set("planDone", d); }
-  function taskLink(t) {
-    switch (t.type) {
-      case "module": return `module.html?id=${t.id}`;
-      case "practice": return `practice.html?mods=${t.mods.join(",")}&n=${t.n}&auto=1`;
-      case "review": return "review.html";
-      case "mock": return "exam.html";
-      case "weakpractice": return "practice.html?weak=1";
-      case "unseen": return "practice.html?pool=new";
-      case "reference": case "remediate": return "reference.html";
-      case "debrief": return "exam.html?report=last";
-      default: return null;
-    }
-  }
-
   // ---------- Misc ----------
   function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
   const fmt = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
   function toast(msg, ms = 2400) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
   const param = k => new URLSearchParams(location.search).get(k);
 
-  window.App = { DOMAINS, MOCK_SPLIT, PASS, store, profile, setProfile, dayNumber, initials, renderShell, bank, byDomain, byMod, byId, modules, allModules, moduleById,
-    isCorrect, typeLabel, diffLabel, optionsOf, rng, shuffle, srs, recordAnswer, dueMistakes, domainStats, done, setModDone, plan, planDone, setPlanDone, taskLink, esc, fmt, toast, param, norm };
+  window.App = { DOMAINS, MOCK_SPLIT, PASS, store,  renderShell, bank, byDomain, byMod, byId, modules, allModules, moduleById,
+    isCorrect, typeLabel, diffLabel, optionsOf, rng, shuffle, srs, recordAnswer, dueMistakes, domainStats, done, setModDone, esc, fmt, toast, param, norm };
 })();
