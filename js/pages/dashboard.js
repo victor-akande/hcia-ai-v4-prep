@@ -22,7 +22,9 @@
         <p class="muted" style="font-size:1.02rem;max-width:62ch">Every topic in the official outline is explained with study notes, worked examples and interactive labs that show how each idea works. Test yourself with exam-standard questions, revisit what you miss, and sit full mock exams when you feel ready. There is no schedule to follow; start anywhere.</p>
         <div class="row" style="margin-top:16px">${last ? `<a class="btn" href="module.html?id=${last.id}">Continue: ${last.id} ${App.esc(last.title)}</a>` : `<a class="btn" href="course.html">Browse the topics</a>`}<a class="btn secondary" href="labs.html">Explore the labs</a><a class="btn secondary" href="practice.html">Practise questions</a></div>
       </div>
-      <div class="grid g2" style="gap:12px">
+      ${(() => { const pics = mods.map(x => App.heroImg(x.id)).filter(Boolean); if (pics.length < 4) return ""; const pick = [0, 1, 2, 3].map(k => pics[Math.floor(k * pics.length / 4)]);
+        return `<div style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:130px 130px;gap:8px;border-radius:14px;overflow:hidden">${pick.map(p => `<img src="${App.esc(p.src)}" alt="${App.esc(p.alt)}" style="width:100%;height:100%;object-fit:cover;background:#fff">`).join("")}</div>`; })() || `<div class="grid g2" style="gap:12px">`}
+      ${mods.some(x => App.heroImg(x.id)) && mods.filter(x => App.heroImg(x.id)).length >= 4 ? "<div hidden>" : ""}
         <div class="kpi card flat"><span class="label">Exam length</span><span class="value">90 min</span></div>
         <div class="kpi card flat"><span class="label">Pass mark</span><span class="value">600<span class="muted small"> / 1000</span></span></div>
         <div class="kpi card flat"><span class="label">Question types</span><span class="sub" style="color:var(--text)">True/false, single-choice, multiple-choice, fill-in-the-blank</span></div>
@@ -35,14 +37,15 @@
     <div class="card-h"><h2>What the exam covers</h2><span class="small muted">Share of exam marks by domain</span></div>
     <div style="display:flex;height:40px;border-radius:8px;overflow:hidden;margin-bottom:18px">${App.DOMAINS.map(D => `<a href="#dom${D.id}" title="${App.esc(D.name)}: ${D.weight}%" style="flex:${D.weight};background:${D.hex};color:#fff;display:grid;place-items:center;font-weight:700;font-size:.85rem;text-decoration:none">${D.weight}%</a>`).join("")}</div>
     <div class="grid g3">${App.DOMAINS.map(D => { const ms = App.modules(D.id); const s = App.domainStats(D.id); const pct = s.total ? Math.round(100 * s.mastered / s.total) : 0; const first = ms[0];
+      const th = ms.map(x => App.heroImg(x.id)).find(Boolean);
       return `<a id="dom${D.id}" class="card flat" href="${first ? `module.html?id=${first.id}` : "course.html"}" style="display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center;color:var(--text);text-decoration:none;border-left:4px solid ${D.hex}">
         ${ring(pct, D.hex)}<div><div class="xs muted" style="font-weight:700;text-transform:uppercase;letter-spacing:.04em">Domain ${D.id} · ${D.weight}%</div><div style="font-weight:650;margin:2px 0 4px">${App.esc(D.name)}</div>
-        <div class="small muted">${ms.length} topics · ${s.total} questions${s.acc !== null ? ` · ${s.acc}% accuracy` : ""}</div></div></a>`; }).join("")}</div>
+        <div class="small muted">${ms.length} topics · ${s.total} questions${s.acc !== null ? ` · ${s.acc}% accuracy` : ""}</div>${th ? `<img src="${App.esc(th.src)}" alt="" loading="lazy" style="margin-top:8px;width:100%;height:90px;object-fit:cover;border-radius:8px;background:#fff">` : ""}</div></a>`; }).join("")}</div>
     <p class="xs muted" style="margin:12px 0 0">Rings show the share of each domain's questions you have mastered (answered correctly on repeated reviews).</p>
   </section>
 
   <section style="margin-bottom:18px">
-    <div class="card-h"><h2>See it working: featured interactive labs</h2><a class="small" href="labs.html">All 19 labs</a></div>
+    <div class="card-h"><h2>See it working: featured interactive labs</h2><a class="small" href="labs.html">All interactive labs</a></div>
     <div class="grid g3">${labs.map(([id, t, d], i) => { const D = App.DOMAINS[[2, 2, 2, 1, 4, 4][i]]; return `<a class="card" href="labs.html#${id}" style="color:var(--text);text-decoration:none;display:flex;gap:14px;align-items:flex-start">
       <span style="width:44px;height:44px;border-radius:10px;background:${D.hex}1f;color:${D.hex};display:grid;place-items:center;flex:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 12l9-5M12 12v10M12 12L3 7"/></svg></span>
       <span><b>${t}</b><br><span class="small muted">${d}</span></span></a>`; }).join("")}</div>

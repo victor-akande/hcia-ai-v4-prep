@@ -35,6 +35,8 @@ for path in sorted(glob.glob(os.path.join(ROOT, "pages", "*.body.html"))):
     if "lessons" in need: scripts += tags("lessons")
     if "qbank" in need: scripts += tags("qbank")
     if "mock" in need: scripts += '<script src="js/config.js"></script>' + tags("mock")
+    if "visuals" in need:
+        scripts += '<script src="js/icons.js"></script>' + "".join(f'<script src="js/{k}/{os.path.basename(f)}"></script>' for k in ("visuals", "images") for f in sorted(glob.glob(os.path.join(ROOT, "js", k, "*.js")))) + "\n"
     if "quiz" in need: scripts += '<script src="js/quiz.js"></script>\n'
     if "page" in meta: scripts += f'<script src="js/pages/{meta["page"]}"></script>\n'
     if "module" in meta: scripts += f'<script type="module" src="js/pages/{meta["module"]}"></script>\n'

@@ -3,7 +3,7 @@
   const root = document.getElementById("ref"); const tab = location.hash.slice(1) || "takeaways";
   const gloss = App.DOMAINS.flatMap(D => ((window.LESSONS[D.id] || {}).glossary || []).map(([t, d]) => ({ t, d, D })));
   root.innerHTML = `<div class="page-head"><div><div class="crumbs"><a href="index.html">Home</a> / Reference</div><h1>Reference and revision</h1><p>Condensed revision material drawn from every module: the takeaways and exam traps, a searchable glossary, and flashcards. Ideal for a quick recap before a practice session or the exam itself.</p></div>
-    <div class="seg">${[["takeaways", "Takeaways & traps"], ["glossary", "Glossary"], ["cards", "Flashcards"]].map(([k, l]) => `<button data-t="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</div></div><div id="body"></div>`;
+    <div class="seg">${[["takeaways", "Takeaways & traps"], ["hooks", "Memory hooks"], ["naija", "Naija lens"], ["glossary", "Glossary"], ["cards", "Flashcards"]].map(([k, l]) => `<button data-t="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</div></div><div id="body"></div>`;
   const body = document.getElementById("body");
   function takeaways() {
     body.innerHTML = `<div class="row" style="margin-bottom:14px"><select class="input" id="dsel" style="max-width:340px"><option value="0">All domains</option>${App.DOMAINS.map(D => `<option value="${D.id}">${D.id}. ${App.esc(D.name)}</option>`).join("")}</select><button class="btn secondary sm" onclick="window.print()">Print</button></div><div id="tk" class="stack"></div>`;
@@ -22,7 +22,11 @@
       document.querySelectorAll(".flash").forEach(f => { f.onclick = () => f.classList.toggle("flip"); f.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); f.classList.toggle("flip"); } }; }); };
     document.getElementById("cd").onchange = draw; document.getElementById("sh").onclick = () => { list = App.shuffle(list); draw(); }; draw();
   }
-  const R = { takeaways, glossary, cards };
+  const ic = (n, z) => window.icon ? window.icon(n, z) : "";
+  function collect(kind) { return App.DOMAINS.map(D => ({ D, items: App.modules(D.id).flatMap(m => ((App.V(m.id) || {})[kind] || []).map(x => Object.assign({ mod: m }, x))) })).filter(g => g.items.length); }
+  function hooks() { const G = collect("hooks"); body.innerHTML = G.length ? G.map(g => `<h2 style="color:${g.D.hex};margin-top:18px">${App.esc(g.D.name)}</h2><div class="remember-grid">${g.items.map(h => `<div class="hook-card"><div class="ic">${ic("bulb", 24)}</div><div><div class="lbl">${App.esc(h.type || "")} · <a href="module.html?id=${h.mod.id}">${h.mod.id}</a></div><div class="tt">${App.esc(h.title)}</div><div class="tx">${App.esc(h.text)}</div></div></div>`).join("")}</div>`).join("") : '<div class="card empty">Memory hooks are being added.</div>'; }
+  function naija() { const G = collect("naija"); body.innerHTML = G.length ? G.map(g => `<h2 style="color:${g.D.hex};margin-top:18px">${App.esc(g.D.name)}</h2><div class="remember-grid">${g.items.map(n => `<div class="naija-card"><div class="ic">${ic(n.icon || "users", 24)}</div><div><div class="lbl"><span class="flag-ng"></span><a href="module.html?id=${n.mod.id}">${n.mod.id} ${App.esc(n.mod.title)}</a></div><div class="tt">${App.esc(n.title)}</div><div class="tx">${App.esc(n.text).replace(/&lt;(\/?)(b|i)&gt;/g, "<$1$2>")}</div></div></div>`).join("")}</div>`).join("") : '<div class="card empty">Naija lens scenarios are being added.</div>'; }
+  const R = { takeaways, hooks, naija, glossary, cards };
   root.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { root.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === b)); history.replaceState(null, "", "#" + b.dataset.t); R[b.dataset.t](); });
   (R[tab] || takeaways)();
 })();

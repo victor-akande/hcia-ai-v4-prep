@@ -205,3 +205,271 @@ FIGURES_2D.graph = {
         on.forEach(id => es[id].setAttribute("stroke", phase === 2 ? C.red : phase === 3 ? C.violet : C.green)); } };
   },
 };
+
+// ---------- Additional labs ----------
+const T = (el, x, y, text, o = {}, p) => el("text", Object.assign({ x, y, fill: o.fill || C.text, "font-size": o.size || 15, "text-anchor": o.anchor || "middle", "font-weight": o.weight || 500, text }, o.extra || {}), p);
+const R = (el, x, y, w, h, o = {}, p) => el("rect", Object.assign({ x, y, width: w, height: h, rx: o.rx ?? 10, fill: o.fill || "#16233a", stroke: o.stroke || C.axis, "stroke-width": o.sw || 2 }, o.extra || {}), p);
+const clear = g => { while (g.firstChild) g.removeChild(g.firstChild); };
+function seeded(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+FIGURES_2D.mltypes = {
+  title: "Types of machine learning", blurb: "Supervised, unsupervised, semi-supervised and reinforcement learning", kind: "2d",
+  legend: [[C.blue, "Class A label"], [C.orange, "Class B label"], [C.muted, "No label"]],
+  steps: [
+    { t: "Supervised learning", text: "Every training sample comes with the right answer, its <b>label</b>. The model learns a mapping from features to labels, then predicts labels for new samples. It is used for <b>classification</b> (discrete output, e.g. fraud or not) and <b>regression</b> (continuous output, e.g. tomorrow's exchange rate)." },
+    { t: "Unsupervised learning", text: "There are <b>no labels</b>. The algorithm finds structure on its own, most commonly <b>clustering</b> by similarity, such as customer segments or similar fish species. k-means and hierarchical clustering are the course examples." },
+    { t: "Semi-supervised learning", text: "A <b>small amount of labelled data plus a large amount of unlabelled data</b>. The labelled points anchor the classes, and the unlabelled points sharpen the boundary. This is useful when labelling is expensive, for example when doctors have to annotate scans." },
+    { t: "Reinforcement learning", text: "An <b>agent</b> takes an <b>action</b> in an <b>environment</b>, observes the new <b>state</b> and receives a scalar <b>reward</b>. Nobody tells it the correct action; it learns by trial and error to maximise long-term reward. Examples from the course: whether a self-driving car should brake or accelerate at a flashing yellow light, and whether a robot vacuum at 10% battery should keep cleaning or recharge." },
+    { t: "Newer types", text: "The course also names <b>self-supervised</b> learning (labels created from the data itself, as in next-token prediction for LLMs), <b>contrastive</b> learning (pull similar samples together, push different ones apart) and <b>generative</b> learning." },
+  ],
+  exam: ["Supervised = labelled; unsupervised = unlabelled (clustering); semi-supervised = few labels + many unlabelled.", "RL: environment gives reward signals, not the correct action.", "k-NN is supervised; k-means is unsupervised."],
+  build({ el, readout }) {
+    const g = el("g"); const r = seeded(21); const pts = []; for (let i = 0; i < 60; i++) { const a = i < 30; pts.push([a ? 180 + r() * 170 : 430 + r() * 170, a ? 120 + r() * 220 : 160 + r() * 220, a]); }
+    function draw(mode) { clear(g);
+      if (mode < 3) { R(el, 120, 80, 560, 320, { fill: "#101a2c" }, g);
+        pts.forEach(([x, y, a], i) => { let fill = C.muted; if (mode === 0 || (mode === 2 && i % 10 === 0)) fill = a ? C.blue : C.orange; if (mode === 1) fill = a ? "#7aa7ff" : "#f5a876"; el("circle", { cx: x, cy: y, r: mode === 2 && i % 10 === 0 ? 9 : 7, fill, stroke: "#0d1421" }, g); });
+        if (mode === 0) { el("line", { x1: 395, y1: 85, x2: 415, y2: 395, stroke: C.amber, "stroke-width": 3, "stroke-dasharray": "8 6" }, g); T(el, 400, 430, "learned decision boundary", { fill: C.amber }, g); }
+        if (mode === 1) { el("ellipse", { cx: 265, cy: 230, rx: 115, ry: 135, fill: "none", stroke: "#7aa7ff", "stroke-width": 2.5 }, g); el("ellipse", { cx: 515, cy: 270, rx: 115, ry: 135, fill: "none", stroke: "#f5a876", "stroke-width": 2.5 }, g); T(el, 400, 430, "clusters discovered without labels", { fill: C.amber }, g); }
+        if (mode === 2) T(el, 400, 430, "6 labelled points (large) guide 54 unlabelled ones", { fill: C.amber }, g); }
+      else { R(el, 80, 170, 200, 110, { stroke: C.teal }, g); T(el, 180, 230, "Agent (model)", {}, g); R(el, 520, 170, 200, 110, { stroke: C.violet }, g); T(el, 620, 230, "Environment", {}, g);
+        el("path", { d: "M280 200 C 380 120, 420 120, 520 200", fill: "none", stroke: C.amber, "stroke-width": 3 }, g); T(el, 400, 130, "action", { fill: C.amber }, g);
+        el("path", { d: "M520 250 C 420 330, 380 330, 280 250", fill: "none", stroke: C.green, "stroke-width": 3 }, g); T(el, 400, 345, "new state + reward", { fill: C.green }, g); } }
+    return { step(i) { draw(Math.min(i, 3)); if (i === 3) readout("State: battery 10%, small area left\nAction A: keep cleaning → reward −10 (dies)\nAction B: recharge → reward +2, then finish → +5\nPolicy learns: recharge first"); if (i === 4) readout("Self-supervised: hide a word, predict it\n'The CBN raised the ___ rate' → 'interest'\nThe label comes from the text itself."); } };
+  },
+};
+
+FIGURES_2D.mlprocess = {
+  title: "The machine learning process", blurb: "From dirty data to a deployed model", kind: "2d",
+  steps: [
+    { t: "Collect the data", text: "Raw records arrive from many sources. Here they are loan applications from several bank branches. Each <b>row is a sample</b>, each <b>column is a feature</b>, and the outcome column is the <b>label</b>." },
+    { t: "Spot the dirty data", text: "Raw data has three classic problems: <b>incompleteness</b> (missing values), <b>noise</b> (wrong or abnormal values, such as an age of 245) and <b>inconsistency</b> (conflicting formats, such as “Lagos”, “LAG” and “lagos ”). Data scientists spend about <b>60%</b> of their time cleansing and organising data." },
+    { t: "Cleanse and convert", text: "Fill or drop missing values, fix outliers, standardise formats and remove duplicates. Then convert the data for the model: encode categories as numbers, bin ages into ranges, and normalise or standardise numeric features so they share a range." },
+    { t: "Select features", text: "Keep the useful columns and drop irrelevant or redundant ones. <b>Filter</b> methods score features with statistics (Pearson, chi-square, mutual information). <b>Wrapper</b> methods test feature subsets with a model (RFE). <b>Embedded</b> methods select during training (LASSO)." },
+    { t: "Train, validate, test, deploy, iterate", text: "Split the data into <b>training</b> (fit parameters), <b>validation</b> (tune hyperparameters, choose the model) and <b>test</b> (final unbiased check of generalisation) sets. Deploy the model, monitor it, and feed new data back for the next iteration." },
+  ],
+  exam: ["Process: data preparation → cleansing → feature extraction/selection → training → evaluation → deployment & integration → feedback/iteration.", "Dirty data = incomplete, noisy, inconsistent; ~60% of time spent cleansing.", "Validation set tunes; test set measures generalisation once."],
+  build({ el, readout }) {
+    const g = el("g"); const raw = [["Branch", "Age", "Income (₦k)", "State", "Repaid"], ["Ikeja", "34", "450", "Lagos", "Yes"], ["Wuse", "", "380", "FCT", "No"], ["Aba", "245", "300", "Abia", "Yes"], ["Ikeja", "41", "520", "LAG", "Yes"], ["Ikeja", "41", "520", "LAG", "Yes"], ["Kano", "29", "-", "kano ", "No"]];
+    const clean = [["Branch", "Age", "Income (₦k)", "State", "Repaid"], ["Ikeja", "34", "450", "Lagos", "1"], ["Wuse", "36*", "380", "FCT", "0"], ["Aba", "45*", "300", "Abia", "1"], ["Ikeja", "41", "520", "Lagos", "1"], ["Kano", "29", "410*", "Kano", "0"]];
+    const bad = { "2,1": 1, "3,1": 1, "4,3": 1, "5,0": 1, "5,1": 1, "5,2": 1, "5,3": 1, "5,4": 1, "6,2": 1, "6,3": 1 };
+    function table(rows, hl) { clear(g); rows.forEach((r, i) => r.forEach((c, j) => { const x = 70 + j * 135, y = 60 + i * 46; R(el, x, y, 128, 40, { rx: 6, fill: i === 0 ? "#22314d" : (hl && bad[i + "," + j] ? "#4a1f22" : "#16233a"), stroke: hl && bad[i + "," + j] ? C.red : "#2a3a58", sw: 1.5 }, g); T(el, x + 64, y + 26, c || "(missing)", { size: 14, fill: !c ? C.red : C.text, weight: i === 0 ? 700 : 500 }, g); })); }
+    function pipe(k) { clear(g); const st = ["Prepare", "Cleanse", "Features", "Train", "Evaluate", "Deploy", "Iterate"]; st.forEach((s, i) => { const x = 20 + i * 110; R(el, x, 190, 100, 70, { fill: i <= k ? "#1d3b2c" : "#16233a", stroke: i <= k ? C.green : C.axis }, g); T(el, x + 50, 230, s, { size: 14, weight: 700 }, g); if (i < 6) T(el, x + 105, 230, "›", { size: 22, fill: C.muted }, g); });
+      [["Training 70%", C.blue], ["Validation 15%", C.amber], ["Test 15%", C.green]].forEach(([t, c], i) => { R(el, 120 + [0, 392, 476][i], 320, [392, 84, 84][i], 40, { fill: c, extra: { "fill-opacity": 0.3 }, stroke: c }, g); T(el, 120 + [196, 434, 518][i], 345, t, { size: 13 }, g); }); }
+    return { step(i) { if (i === 0) table(raw, false); if (i === 1) { table(raw, true); readout("Missing: Wuse age, Kano income\nNoise: age 245\nInconsistent: 'LAG' vs 'Lagos', 'kano '\nDuplicate: Ikeja row repeated"); } if (i === 2) { table(clean, false); readout("* = imputed (median or corrected value)\nState names standardised, duplicate removed\nLabel encoded: Yes → 1, No → 0"); } if (i === 3) { pipe(2); readout("Filter: correlation of Income with Repaid = 0.71 → keep\nBranch name: low information → drop\nWrapper (RFE): retrain dropping 1 feature at a time"); } if (i === 4) pipe(6); } };
+  },
+};
+
+FIGURES_2D.kfold = {
+  title: "k-fold cross-validation", blurb: "Every sample is used for validation exactly once", kind: "2d",
+  legend: [[C.blue, "Training folds"], [C.amber, "Validation fold"]],
+  steps: [
+    { t: "Why cross-validate?", text: "One train/validation split can be lucky or unlucky. <b>k-fold cross-validation</b> splits the data into k (usually equal) subsets and rotates which one is used for validation, giving a more reliable estimate of performance." },
+    { t: "Rotate the validation fold", text: "In round i, fold i is the <b>validation set</b> and the other k − 1 folds form the <b>training set</b>. After k rounds you have trained <b>k models</b>, and every sample has been validated exactly once." },
+    { t: "Average the scores", text: "The final metric is the <b>average</b> of the k validation scores. Note that <b>k is itself a hyperparameter</b>. A larger k uses more data for training in each round but costs more compute." },
+    { t: "Where the test set fits", text: "Cross-validation happens on the training data to tune hyperparameters, for example with grid search. A separate <b>test set</b> is kept aside and used only once at the end to measure generalisation." },
+  ],
+  exam: ["k-fold: k subsets, k models, each fold validates once; score = average.", "k is a hyperparameter.", "Grid search × k-fold: combos × k trainings."],
+  build({ el, readout }) {
+    const g = el("g"); let k = 5; const sc = [0.84, 0.81, 0.86, 0.83, 0.85, 0.82, 0.84, 0.80, 0.87, 0.83];
+    function draw(rounds) { clear(g); const w = 560 / k; for (let r = 0; r < rounds; r++) { T(el, 90, 70 + r * 36, `Round ${r + 1}`, { size: 13, anchor: "end", fill: C.muted }, g); for (let f = 0; f < k; f++) R(el, 110 + f * w, 52 + r * 36, w - 4, 28, { rx: 5, fill: f === r ? C.amber : C.blue, extra: { "fill-opacity": f === r ? 0.75 : 0.35 }, stroke: "none" }, g); T(el, 690, 71 + r * 36, (sc[r]).toFixed(2), { size: 13, anchor: "start" }, g); } }
+    return { step(i) { draw(i === 0 ? 1 : k); if (i === 2) { const a = sc.slice(0, k); readout(`k = ${k}: scores ${a.map(v => v.toFixed(2)).join(", ")}\nmean = ${(a.reduce((x, y) => x + y) / k).toFixed(3)}`); } if (i === 3) readout(`Grid search 3 learning rates × 4 depths = 12 combinations\n× ${k} folds = ${12 * k} training runs\nthen ONE evaluation on the held-out test set`); },
+      controls: [3, 5, 10].map(v => ({ label: `k = ${v}`, fn: () => { k = v; draw(k); const a = sc.slice(0, k); readout(`k = ${k} → ${k} models, each trained on ${k - 1}/${k} of the data\nmean score = ${(a.reduce((x, y) => x + y) / k).toFixed(3)}`); } })) };
+  },
+};
+
+FIGURES_2D.knn = {
+  title: "k-nearest neighbours", blurb: "Classify by the majority of the closest samples", kind: "2d",
+  legend: [[C.blue, "Class A"], [C.orange, "Class B"], [C.amber, "Query point"]],
+  steps: [
+    { t: "The idea", text: "To classify a new sample, find its <b>k nearest</b> training samples (usually by Euclidean distance) and take a <b>majority vote</b>. For regression, take the <b>mean</b> of their values. In short: show me your neighbours and I will tell you who you are." },
+    { t: "k changes the answer", text: "With <b>k = 1</b> the query takes the class of its single nearest neighbour. With <b>k = 3</b> or <b>k = 7</b> the vote can flip. Use the buttons and watch the circle of neighbours and the verdict." },
+    { t: "Small k vs large k", text: "A <b>small k</b> gives a jagged boundary that follows noise, which leads to <b>overfitting</b>. A <b>large k</b> gives a smooth boundary that is less sensitive to noise but can blur real distinctions, which leads to <b>underfitting</b>. k is a <b>hyperparameter</b>, usually tuned with cross-validation." },
+    { t: "Strengths and costs", text: "k-NN is <b>non-parametric</b>: it learns no weights and simply stores the data. It handles irregular boundaries well, but prediction requires a large amount of computation, because every distance must be computed at query time." },
+  ],
+  exam: ["Classification = majority vote; regression = mean.", "Large k → smoother, underfitting; small k → overfitting.", "Non-parametric; heavy computation; supervised (not k-means)."],
+  build({ el, readout }) {
+    const g = el("g"); const r = seeded(7); const P = []; for (let i = 0; i < 26; i++) P.push([150 + r() * 260, 90 + r() * 300, 0]); for (let i = 0; i < 26; i++) P.push([360 + r() * 280, 90 + r() * 300, 1]);
+    P.push([395, 225, 1], [430, 250, 0], [415, 205, 0]); const q = [410, 232]; let k = 1;
+    function draw() { clear(g); const d = P.map(p => [Math.hypot(p[0] - q[0], p[1] - q[1]), p]).sort((a, b) => a[0] - b[0]); const nb = d.slice(0, k); const rad = nb[nb.length - 1][0] + 8;
+      el("circle", { cx: q[0], cy: q[1], r: rad, fill: C.amber, "fill-opacity": 0.08, stroke: C.amber, "stroke-dasharray": "6 5" }, g);
+      nb.forEach(([, p]) => el("line", { x1: q[0], y1: q[1], x2: p[0], y2: p[1], stroke: C.amber, "stroke-width": 1.5 }, g));
+      P.forEach(p => el("circle", { cx: p[0], cy: p[1], r: 7, fill: p[2] ? C.orange : C.blue, stroke: "#0d1421" }, g));
+      el("rect", { x: q[0] - 8, y: q[1] - 8, width: 16, height: 16, fill: C.amber, transform: `rotate(45 ${q[0]} ${q[1]})` }, g);
+      const a = nb.filter(x => !x[1][2]).length, b = k - a; const v = a > b ? "Class A" : "Class B";
+      T(el, 400, 445, `k = ${k}: ${a} × A, ${b} × B → ${v}`, { size: 18, weight: 700, fill: a > b ? C.blue : C.orange }, g); readout(`k = ${k}\nneighbours: ${a} of class A, ${b} of class B\nmajority vote → ${v}`); }
+    return { step(i) { k = [3, 1, 7, 3][i]; draw(); }, controls: [1, 3, 5, 7, 11].map(v => ({ label: `k = ${v}`, fn: () => { k = v; draw(); } })) };
+  },
+};
+
+FIGURES_2D.regression = {
+  title: "Linear and logistic regression", blurb: "Fitting a line by gradient descent; sigmoid for classification", kind: "2d",
+  legend: [[C.blue, "Data"], [C.amber, "Model"]],
+  steps: [
+    { t: "The linear model", text: "Linear regression predicts a continuous value as <b>h(x) = wx + b</b>, for example monthly electricity bill (₦) from hours of generator use. The errors are assumed to be normally distributed, which leads, through maximum likelihood, to the <b>squared-error loss</b>." },
+    { t: "Gradient descent fits the line", text: "Start from a random line and repeatedly move w and b against the gradient of the loss. Watch the line rotate into place and the MSE fall in the readout." },
+    { t: "Regularisation: Ridge and Lasso", text: "Adding a penalty limits overfitting. <b>Ridge</b> adds λΣw² (the L2 norm) and shrinks weights smoothly. <b>Lasso</b> adds λΣ|w| (the L1 norm) and can push some weights to exactly zero, which also performs feature selection. Polynomial regression is still linear in its weights." },
+    { t: "Logistic regression: a classifier", text: "For yes/no outcomes, such as loan default, pass the linear score through the <b>sigmoid</b> to get a probability between 0 and 1, then apply a threshold (usually 0.5). Despite its name, logistic regression is a <b>binary classification</b> model. <b>Softmax</b> regression extends it to k classes, with probabilities that sum to 1." },
+  ],
+  exam: ["Linear regression: supervised, continuous output, squared-error loss via MLE.", "Ridge = L2 (squares); Lasso = L1 (absolute values, sparsity).", "Logistic = linear + sigmoid + threshold → binary classification; softmax for multi-class."],
+  build({ el, readout }) {
+    const fr = plotFrame(el, 80, 40, 640, 360, [0, 10], [0, 12], { xl: "generator hours per day", yl: "monthly bill (₦10k)", xt: [0, 2, 4, 6, 8, 10], yt: [0, 4, 8, 12] });
+    const r = seeded(3); const D = []; for (let i = 0; i < 24; i++) { const x = r() * 10; D.push([x, 1.2 + 0.95 * x + (r() - 0.5) * 2.2]); }
+    const dots = D.map(([x, y]) => el("circle", { cx: fr.X(x), cy: fr.Y(y), r: 6, fill: C.blue }));
+    const line = el("line", { stroke: C.amber, "stroke-width": 3.5 }); const sg = el("path", { fill: "none", stroke: C.amber, "stroke-width": 3.5 });
+    let w = -0.2, b = 8, run = false, acc = 0, it = 0, mode = 0;
+    const mse = () => D.reduce((s, [x, y]) => s + (w * x + b - y) ** 2, 0) / D.length;
+    function drawLine() { line.setAttribute("x1", fr.X(0)); line.setAttribute("y1", fr.Y(b)); line.setAttribute("x2", fr.X(10)); line.setAttribute("y2", fr.Y(w * 10 + b)); }
+    function logistic() { dots.forEach((d, i) => { const x = D[i][0]; const y = x > 4.5 ? 1 : 0; d.setAttribute("cy", fr.Y(y * 10 + 1)); d.setAttribute("fill", y ? C.orange : C.blue); }); const P = []; for (let x = 0; x <= 10; x += 0.05) P.push([fr.X(x), fr.Y(1 + 10 / (1 + Math.exp(-2 * (x - 4.5))))]); sg.setAttribute("d", path(P)); }
+    function reset() { D.forEach((p, i) => { dots[i].setAttribute("cy", fr.Y(p[1])); dots[i].setAttribute("fill", C.blue); }); sg.setAttribute("d", ""); }
+    return { step(i) { mode = i; run = false; reset(); line.style.display = i === 3 ? "none" : "";
+        if (i === 0) { w = 0.95; b = 1.2; drawLine(); readout("h(x) = w·x + b\nLoss J = (1/2m) Σ (h(xᵢ) − yᵢ)²"); }
+        if (i === 1) { w = -0.2; b = 8; it = 0; run = true; drawLine(); }
+        if (i === 2) { w = 0.95; b = 1.2; drawLine(); readout("Ridge:  J + λ Σ w²   (L2) → small weights\nLasso:  J + λ Σ |w|  (L1) → some weights exactly 0\nλ is a hyperparameter"); }
+        if (i === 3) { logistic(); readout("p(default) = σ(w·x + b) = 1 / (1 + e^−(w·x+b))\npredict 1 if p ≥ 0.5\nSoftmax: k classes, probabilities sum to 1"); } },
+      update(t, dt) { if (!run) return; acc += dt; if (acc < 0.06 || it > 160) return; acc = 0; it++; let gw = 0, gb = 0; D.forEach(([x, y]) => { const e = w * x + b - y; gw += e * x; gb += e; }); w -= 0.012 * gw / D.length; b -= 0.05 * gb / D.length; drawLine(); readout(`iteration ${it}\nw = ${w.toFixed(3)}   b = ${b.toFixed(3)}\nMSE = ${mse().toFixed(3)}`); } };
+  },
+};
+
+FIGURES_2D.dropout = {
+  title: "Dropout regularisation", blurb: "Randomly silencing neurons during training", kind: "2d",
+  legend: [[C.blue, "Active neuron"], [C.muted, "Dropped this step"]],
+  steps: [
+    { t: "The full network", text: "This network has two hidden layers of six neurons each. With enough capacity it can memorise the training set, including its noise. That is overfitting." },
+    { t: "Training with dropout", text: "At each training step a random subset of inputs and neurons is <b>dropped</b> (set to zero), here with p = 0.5. Their weights receive <b>no update</b> in that step. Each step therefore trains a different thinned sub-network. Watch the pattern change." },
+    { t: "Why it works", text: "No neuron can rely on a particular partner, so the network learns redundant, robust features. Dropout behaves like training and averaging a large <b>ensemble of sub-networks</b>, which is why the course calls it an integration method. It has been widely used since 2014." },
+    { t: "At inference time", text: "Dropout is switched off when predicting, so every neuron is used. Activations are scaled so the expected values match training. In PyTorch, <code>model.eval()</code> disables dropout and <code>model.train()</code> re-enables it." },
+  ],
+  exam: ["Dropout randomly discards inputs during training; discarded parameters are not updated that step.", "Acts as an ensemble of sub-networks; widely used since 2014.", "Other regularisers: L1/L2 norm penalty, early stopping."],
+  build({ el, readout }) {
+    const g = el("g"); const L = [4, 6, 6, 2]; const X = [140, 320, 500, 680]; const N = L.map((n, l) => Array.from({ length: n }, (_, i) => [X[l], 240 + (i - (n - 1) / 2) * 62]));
+    let drop = null, acc = 0, mode = 0, stepN = 0; const r = seeded(5);
+    function draw() { clear(g); for (let l = 0; l < 3; l++) N[l].forEach((a, i) => N[l + 1].forEach((b, j) => { const off = drop && (drop[l][i] || drop[l + 1][j]); el("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: off ? "#1d2a40" : "#3d5a8a", "stroke-width": 1.4 }, g); }));
+      N.forEach((col, l) => col.forEach(([x, y], i) => { const off = drop && drop[l][i]; el("circle", { cx: x, cy: y, r: 16, fill: off ? "#1a2232" : (l === 3 ? C.amber : C.blue), stroke: off ? C.muted : "#0d1421", "stroke-dasharray": off ? "4 3" : "" }, g); if (off) T(el, x, y + 5, "×", { fill: C.muted, size: 18 }, g); }));
+      if (drop) { const n = drop.slice(1, 3).flat().filter(Boolean).length; readout(`training step ${stepN}\ndropped ${n} of 12 hidden neurons (p = 0.5)\nonly the remaining weights are updated`); } }
+    function sample() { stepN++; drop = L.map((n, l) => Array.from({ length: n }, () => l === 3 ? false : r() < (l === 0 ? 0.2 : 0.5))); draw(); }
+    return { step(i) { mode = i; drop = null; draw(); if (i === 3) readout("model.train()  → dropout active\nmodel.eval()   → dropout off, all neurons used"); }, update(t, dt) { if (mode !== 1 && mode !== 2) return; acc += dt; if (acc > 1.1) { acc = 0; sample(); } } };
+  },
+};
+
+FIGURES_2D.seq2seq = {
+  title: "Seq2Seq bottleneck and attention", blurb: "Why a fixed context vector struggles with long sentences", kind: "2d",
+  legend: [[C.blue, "Encoder states"], [C.amber, "Context vector c"], [C.green, "Decoder"]],
+  steps: [
+    { t: "Encoder–decoder", text: "Seq2Seq (2014) reads the source sentence with an encoder RNN/LSTM, compresses everything into one <b>fixed-length context vector c</b>, then a decoder generates the target sequence. Decoding starts with <b>&lt;bos&gt;</b> and stops at <b>&lt;eos&gt;</b>." },
+    { t: "The bottleneck", text: "However long the input, it must squeeze through the same fixed-size <b>c</b>. Long sentences lose information, earlier words fade, and because each step waits for the previous one, there is <b>no parallelism</b>. Use the buttons to lengthen the sentence." },
+    { t: "Attention removes the bottleneck", text: "With attention, the decoder can look back at <b>every</b> encoder state at each step, weighting them by relevance. Line thickness shows the weights while translating each word. Information no longer has to fit through one vector." },
+    { t: "Towards the Transformer", text: "The Transformer (2017) goes further: it drops recurrence altogether and uses <b>self-attention</b> in both encoder and decoder, so all positions are processed in parallel." },
+  ],
+  exam: ["Seq2Seq = encoder → fixed context c → decoder; <bos> starts decoding, <eos> ends.", "Challenges: fixed-length c loses info on long input; early info fades; low parallelism; slow inference.", "Attention lets the decoder weigh all encoder states."],
+  build({ el, readout }) {
+    const g = el("g"); let words = ["The", "bank", "approved", "the", "loan"]; const tgt = ["La", "banque", "a", "approuvé", "le", "prêt"]; let mode = 0, t0 = 0;
+    function draw(tt) { clear(g); const n = words.length; const ex = i => 60 + i * (480 / Math.max(1, n - 1));
+      words.forEach((w, i) => { R(el, ex(i) - 34, 330, 68, 34, { rx: 8, stroke: C.blue }, g); T(el, ex(i), 352, w, { size: 13 }, g); el("circle", { cx: ex(i), cy: 290, r: 12, fill: C.blue, "fill-opacity": mode === 1 ? Math.max(0.15, 1 - (n - 1 - i) * 0.12) : 0.8 }, g); if (i < n - 1) el("line", { x1: ex(i) + 12, y1: 290, x2: ex(i + 1) - 12, y2: 290, stroke: C.blue }, g); });
+      if (mode < 2) { el("rect", { x: 600, y: 270, width: 40, height: 40, rx: 6, fill: C.amber }, g); T(el, 620, 255, "c (fixed size)", { size: 13, fill: C.amber }, g); el("line", { x1: ex(n - 1) + 12, y1: 290, x2: 600, y2: 290, stroke: C.amber, "stroke-width": 3 }, g); }
+      tgt.forEach((w, j) => { const x = 140 + j * 100; R(el, x - 40, 60, 80, 34, { rx: 8, stroke: C.green }, g); T(el, x, 82, w, { size: 13 }, g); el("circle", { cx: x, cy: 140, r: 12, fill: C.green }, g); if (mode < 2) el("line", { x1: 620, y1: 270, x2: x, y2: 152, stroke: C.amber, "stroke-opacity": 0.35 }, g); });
+      if (mode >= 2) { const j = Math.floor(tt) % tgt.length; const x = 140 + j * 100; const align = [0, 1, 2, 2, 3, 4]; words.forEach((w, i) => { const wt = i === align[j] ? 0.7 : 0.3 / (n - 1); el("line", { x1: x, y1: 152, x2: ex(i), y2: 278, stroke: C.amber, "stroke-width": 1 + wt * 12, "stroke-opacity": 0.3 + wt }, g); }); readout(`generating “${tgt[j]}”\nhighest attention on “${words[align[j]] || words[n - 1]}”`); } }
+    return { step(i) { mode = i; words = ["The", "bank", "approved", "the", "loan"]; draw(0); if (i === 1) readout("5 words → c (fixed size)\nTry a 14-word sentence: still the same size c"); },
+      update(t) { if (mode >= 2) draw(t * 0.8); },
+      controls: [{ label: "Short sentence", fn: () => { words = ["The", "bank", "approved", "the", "loan"]; draw(0); } }, { label: "Long sentence", fn: () => { words = ["After", "reviewing", "six", "months", "of", "statements", "the", "bank", "finally", "approved", "the", "small", "business", "loan"]; draw(0); readout(`${words.length} words squeezed into the same fixed-size c\nearly words (faint) are largely forgotten`); } }] };
+  },
+};
+
+FIGURES_2D.prompting = {
+  title: "Prompting styles", blurb: "Zero-shot, few-shot and chain-of-thought compared", kind: "2d",
+  steps: [
+    { t: "Zero-shot prompting", text: "Ask directly with <b>no examples</b>. Large models often cope, but quality depends on how complex the task is and how much the model already knows." },
+    { t: "Few-shot prompting", text: "Include a few <b>demonstrations</b> (input → output) before the real question. The model infers the pattern: this is <b>in-context learning</b>. No weights change." },
+    { t: "Few-shot chain-of-thought", text: "The demonstrations show the <b>intermediate reasoning steps</b>, not just answers. The model imitates step-by-step reasoning, which improves arithmetic, common-sense and symbolic tasks. CoT features: orderliness, relevance, step-by-step inference." },
+    { t: "Zero-shot chain-of-thought", text: "Simply add <b>“Let's think step by step”</b>. Its advantages over few-shot-CoT: <b>generalisation</b> (one template for many tasks), <b>no manual examples</b>, a stronger zero-shot baseline, <b>better scalability</b> as models grow, and reduced bias. It is <b>not</b> claimed to beat few-shot-CoT in most cases." },
+  ],
+  exam: ["Zero-shot: no demonstrations; few-shot: demonstrations in the prompt (ICL).", "CoT: intermediate steps; few-shot-CoT vs zero-shot-CoT ('Let's think step by step').", "Zero-shot-CoT advantages: generalisation, no manual examples, scalability, reduced bias."],
+  build({ el }) {
+    const g = el("g"); const P = [
+      [["Prompt", "Classify the sentiment: “The new BRT route has cut my commute by an hour.”"], ["Output", "Positive"]],
+      [["Prompt", "“Network was down all day.” → Negative\n“Transfer arrived instantly.” → Positive\n“The new BRT route has cut my commute by an hour.” →"], ["Output", "Positive"]],
+      [["Prompt", "Q: A POS agent had ₦50,000, paid out ₦18,000 and received ₦7,000. Balance?\nA: 50,000 − 18,000 = 32,000; 32,000 + 7,000 = 39,000. Answer: ₦39,000.\nQ: Ada had ₦20,000, spent ₦6,500, received ₦3,000. Balance?"], ["Output", "20,000 − 6,500 = 13,500; 13,500 + 3,000 = 16,500. Answer: ₦16,500."]],
+      [["Prompt", "Ada had ₦20,000, spent ₦6,500, received ₦3,000. What is her balance?\nLet's think step by step."], ["Output", "Start with 20,000. After spending 6,500: 13,500. After receiving 3,000: 16,500. Balance: ₦16,500."]],
+    ];
+    function wrap(txt, max) { const out = []; txt.split("\n").forEach(l => { let cur = ""; l.split(" ").forEach(w => { if ((cur + " " + w).trim().length > max) { out.push(cur.trim()); cur = w; } else cur += " " + w; }); out.push(cur.trim()); }); return out; }
+    function draw(k) { clear(g); P[k].forEach(([lab, txt], j) => { const lines = wrap(txt, 78); const y0 = j === 0 ? 40 : 60 + 26 * wrap(P[k][0][1], 78).length + 50; const h = 44 + lines.length * 24;
+      R(el, 40, y0, 720, h, { fill: j ? "#13301f" : "#16233a", stroke: j ? C.green : C.blue }, g); T(el, 60, y0 + 26, lab, { anchor: "start", weight: 700, fill: j ? C.green : C.blue, size: 14 }, g);
+      lines.forEach((l, i) => T(el, 60, y0 + 52 + i * 24, l, { anchor: "start", size: 15 }, g)); }); }
+    return { step(i) { draw(i); } };
+  },
+};
+
+FIGURES_2D.kgraph = {
+  title: "Knowledge graph recommendation", blurb: "Following relationships to find what a user may like", kind: "2d",
+  steps: [
+    { t: "Entities and relations", text: "A knowledge graph stores <b>entities</b> (nodes: users, films, actors, directors, genres) and <b>relationships</b> (edges: likes, leading actor, director, genre). This is the course's own example." },
+    { t: "Start from what the user likes", text: "The user <b>likes</b> “Farewell My Concubine”. A plain recommender might only look at other users' ratings. The knowledge graph adds <b>meaning</b> through the film's attributes." },
+    { t: "Follow the paths", text: "Via the <b>leading actor</b> Leslie Cheung → “Days of Being Wild”. Via the <b>genre</b> historical film → “The Last Emperor”. Via the <b>director</b> Chen Kaige → “Caught in the Web”. Each path is also an <b>explanation</b>." },
+    { t: "Why it helps", text: "Knowledge graphs <b>diversify</b> results and avoid repetitive recommendations, uncover <b>deeper interests</b>, and improve <b>trust</b>, because the system can show why it recommended something. The same idea applies to suggesting Nollywood films via an actor or director you enjoyed, or bank products via your business type." },
+  ],
+  exam: ["Knowledge graph = structured network of entities and relationships; used as the knowledge base of intelligent recommender systems.", "Benefits: semantic links, diverse results, deeper interests, explainability and trust."],
+  build({ el, readout }) {
+    const g = el("g"); const N = { u: [80, 240, "User", C.violet], f: [260, 240, "Farewell My\nConcubine", C.amber], a: [440, 110, "Leslie Cheung", C.teal], ge: [440, 240, "Historical film", C.teal], d: [440, 370, "Chen Kaige", C.teal], r1: [680, 110, "Days of\nBeing Wild", C.green], r2: [680, 240, "The Last\nEmperor", C.green], r3: [680, 370, "Caught in\nthe Web", C.green] };
+    const E = [["u", "f", "likes"], ["f", "a", "leading actor"], ["f", "ge", "genre"], ["f", "d", "director"], ["a", "r1", "leading actor"], ["ge", "r2", "genre"], ["d", "r3", "director"]];
+    function draw(k) { clear(g); E.forEach(([a, b, l], i) => { const on = k >= 2 || i < (k === 0 ? 7 : 1); const vis = k === 0 || i === 0 || k >= 2 || i < 4; if (!vis) return; el("line", { x1: N[a][0], y1: N[a][1], x2: N[b][0], y2: N[b][1], stroke: on && k >= 1 ? C.amber : C.axis, "stroke-width": on && k >= 1 ? 3 : 2 }, g); T(el, (N[a][0] + N[b][0]) / 2, (N[a][1] + N[b][1]) / 2 - 8, l, { size: 12, fill: C.muted }, g); });
+      Object.values(N).forEach(([x, y, t, c], i) => { if (k === 1 && i >= 5) return; el("circle", { cx: x, cy: y, r: 44, fill: "#16233a", stroke: c, "stroke-width": 3 }, g); t.split("\n").forEach((l, j, arr) => T(el, x, y + 5 + (j - (arr.length - 1) / 2) * 16, l, { size: 12.5 }, g)); }); }
+    return { step(i) { draw(i); if (i === 2) readout("User → Farewell My Concubine\n  → Leslie Cheung → Days of Being Wild\n  → historical film → The Last Emperor\n  → Chen Kaige → Caught in the Web"); } };
+  },
+};
+
+FIGURES_2D.compression = {
+  title: "Model compression", blurb: "Quantization, pruning and knowledge distillation", kind: "2d",
+  steps: [
+    { t: "Why compress?", text: "More parameters mean more memory, more bandwidth and more cost. When video memory is insufficient, a model may have to run on the CPU and becomes slow. Compression makes deployment on phones, cameras and cheaper servers possible." },
+    { t: "Quantization", text: "Store weights in fewer bits: <b>FP32 → FP16</b> halves memory, and <b>FP32 → INT8</b> quarters it, usually with a small accuracy loss. The bars show the weight memory of a 7B-parameter model." },
+    { t: "Pruning", text: "Remove less important weights or neurons, setting those matrix entries to <b>zero</b>, to get a <b>sparse</b> network with fewer parameters. If you prune too much, performance drops, so size and accuracy must be balanced." },
+    { t: "Knowledge distillation", text: "A large, accurate <b>teacher</b> network trains a small <b>student</b> network to mimic its outputs (soft probabilities), transferring knowledge through transfer learning. The student approaches the teacher's performance at a fraction of the cost." },
+  ],
+  exam: ["Deployment: model conversion → quantization (FP32→FP16/INT8) & compression → API encapsulation.", "Pruning: zero out unimportant weights → sparse network; balance size vs accuracy.", "Distillation: teacher (large) → student (small)."],
+  build({ el, readout }) {
+    const g = el("g");
+    function quant() { clear(g); [["FP32", 28, C.red], ["FP16", 14, C.amber], ["INT8", 7, C.green]].forEach(([n, gb, c], i) => { const y = 120 + i * 90; T(el, 130, y + 30, n, { anchor: "end", weight: 700 }, g); R(el, 150, y, gb * 20, 46, { fill: c, extra: { "fill-opacity": 0.5 }, stroke: c }, g); T(el, 160 + gb * 20, y + 30, `${gb} GB`, { anchor: "start" }, g); }); readout("7B parameters × 4 bytes (FP32) = 28 GB\n× 2 bytes (FP16) = 14 GB\n× 1 byte (INT8) = 7 GB"); }
+    function prune() { clear(g); const r = seeded(4); let z = 0; for (let i = 0; i < 8; i++) for (let j = 0; j < 12; j++) { const v = r(); const keep = v > 0.55; if (!keep) z++; R(el, 150 + j * 42, 70 + i * 42, 36, 36, { rx: 4, fill: keep ? C.blue : "#1a2232", extra: { "fill-opacity": keep ? 0.3 + v * 0.7 : 1 }, stroke: keep ? "none" : "#2a3a58", sw: 1 }, g); if (!keep) T(el, 168 + j * 42, 94 + i * 42, "0", { size: 12, fill: C.muted }, g); } readout(`8 × 12 weight matrix\n${z} of 96 weights pruned to 0 (${Math.round(100 * z / 96)}% sparse)`); }
+    function distil() { clear(g); R(el, 80, 120, 220, 220, { stroke: C.violet }, g); T(el, 190, 220, "Teacher", { size: 20, weight: 700 }, g); T(el, 190, 250, "large network", { fill: C.muted }, g); R(el, 540, 180, 140, 100, { stroke: C.green }, g); T(el, 610, 225, "Student", { size: 18, weight: 700 }, g); T(el, 610, 252, "small network", { fill: C.muted, size: 13 }, g);
+      el("path", { d: "M300 230 L540 230", stroke: C.amber, "stroke-width": 4 }, g); T(el, 420, 210, "soft targets", { fill: C.amber }, g); T(el, 420, 260, "[cat 0.82, dog 0.15, fox 0.03]", { size: 13, fill: C.muted }, g); }
+    return { step(i) { if (i === 0) { clear(g); T(el, 400, 220, "Bigger model → more memory, bandwidth, cost", { size: 20 }, g); T(el, 400, 260, "Compression → phones, cameras, cheaper inference", { size: 18, fill: C.muted }, g); } if (i === 1) quant(); if (i === 2) prune(); if (i === 3) distil(); } };
+  },
+};
+
+FIGURES_2D.timeline = {
+  title: "AI and DeepSeek timeline", blurb: "Dates and numbers the exam likes to test", kind: "2d",
+  steps: [
+    { t: "Founding moments", text: "<b>1950</b>: Turing asks “Can machines think?”. <b>1956</b>: McCarthy coins “artificial intelligence”. Early AI relied on rules and expert systems: human rules plus machine execution." },
+    { t: "Deep learning to foundation models", text: "<b>2014</b>: Seq2Seq for machine translation. <b>2017</b>: Google's Transformer. <b>2018</b>: BERT. <b>2022</b>: ChatGPT reaches 100M users in two months. The shift is from perception and understanding to generation and creation." },
+    { t: "DeepSeek", text: "<b>07/2023</b>: DeepSeek founded by Liang Wenfeng (High-Flyer). <b>11/2023</b>: Coder and LLM Chat (67B). <b>05/2024</b>: V2. <b>12/2024</b>: V3 (671B parameters, about 55 days, about 1/10 the cost). <b>01/2025</b>: R1, on par with OpenAI o1, supporting distillation." },
+    { t: "Adoption", text: "<b>31 Jan 2025</b>: the most-downloaded app in 140 markets. <b>5 Feb</b>: Huawei Celia links to DeepSeek-R1. <b>7 Feb</b>: Geely and Dongfeng integrate it. <b>9 Feb</b>: 110M downloads and about 97M weekly active users." },
+  ],
+  exam: ["1950 Turing; 1956 McCarthy; 2014 Seq2Seq; 2017 Transformer; 2018 BERT.", "DeepSeek V3: 671B, ~55 days, ~1/10 cost; R1 01/2025 ≈ o1, supports distillation.", "Celia + DeepSeek-R1 on 5 Feb 2025; 110M downloads by 9 Feb 2025."],
+  build({ el }) {
+    const g = el("g"); const S = [[["1950", "Turing: Can machines think?"], ["1956", "McCarthy coins “AI”"], ["1997", "Deep Blue era: expert systems"], ["2012", "Deep learning breakthrough"]], [["2014", "Seq2Seq"], ["2017", "Transformer (Google)"], ["2018", "BERT"], ["2022", "ChatGPT: 100M users in 2 months"]],
+      [["07/2023", "DeepSeek founded"], ["11/2023", "Coder · LLM Chat 67B"], ["05/2024", "DeepSeek-V2"], ["12/2024", "V3: 671B · 55 days · 1/10 cost"], ["01/2025", "R1 ≈ OpenAI o1"]], [["31 Jan", "#1 app in 140 markets"], ["5 Feb", "Huawei Celia + R1"], ["7 Feb", "Geely, Dongfeng"], ["9 Feb", "110M downloads"]]];
+    function draw(k) { clear(g); const it = S[k]; el("line", { x1: 60, y1: 240, x2: 740, y2: 240, stroke: C.axis, "stroke-width": 4 }, g);
+      it.forEach(([d, t], i) => { const x = 90 + i * (620 / Math.max(1, it.length - 1)); const up = i % 2 === 0; el("circle", { cx: x, cy: 240, r: 11, fill: [C.blue, C.violet, C.orange, C.green][k] }, g); el("line", { x1: x, y1: 240, x2: x, y2: up ? 160 : 320, stroke: C.axis }, g);
+        T(el, x, up ? 140 : 345, d, { weight: 800, size: 18, fill: [C.blue, C.violet, C.orange, C.green][k] }, g); const words = t.split(" "); const l1 = words.slice(0, Math.ceil(words.length / 2)).join(" "), l2 = words.slice(Math.ceil(words.length / 2)).join(" ");
+        T(el, x, up ? 100 : 372, l1, { size: 13 }, g); T(el, x, up ? 118 : 390, l2, { size: 13 }, g); }); }
+    return { step(i) { draw(i); } };
+  },
+};
+
+FIGURES_2D.llmeval = {
+  title: "BLEU and ROUGE", blurb: "Scoring generated text by n-gram overlap", kind: "2d",
+  steps: [
+    { t: "Reference and candidate", text: "Automatic metrics compare a model's output (the <b>candidate</b>) with a human <b>reference</b> by counting shared n-grams: single words (unigrams), pairs (bigrams) and so on." },
+    { t: "BLEU: precision", text: "<b>BLEU</b> (machine translation) asks: of the candidate's n-grams, how many appear in the reference? It is <b>precision</b>-oriented. Unigrams reflect word-level accuracy and higher-order n-grams reflect fluency. NIST is a refinement that gives rare, informative n-grams more weight." },
+    { t: "ROUGE: recall", text: "<b>ROUGE</b> asks the reverse: of the reference's n-grams, how many did the candidate recover? It is <b>recall</b>-oriented and popular for summarisation. ROUGE-N uses n-grams; <b>ROUGE-L</b> uses the longest common subsequence." },
+    { t: "Benchmarks vs metrics", text: "Metrics score outputs; <b>benchmarks</b> are test suites. GLUE and SuperGLUE test language understanding; <b>GSM8K</b> tests maths; <b>MMLU</b> tests 57 subjects with multiple choice; BLUE-bench is biomedical. Do not confuse <b>BLEU</b> (a metric) with <b>BLUE</b>-bench (a benchmark)." },
+  ],
+  exam: ["BLEU = n-gram precision (translation); ROUGE = recall; ROUGE-L = longest common subsequence; NIST weights informative n-grams.", "Benchmarks: GLUE/SuperGLUE (NLU), GSM8K (maths), MMLU (57 subjects), BLUE-bench (biomedical)."],
+  build({ el, readout }) {
+    const g = el("g"); const ref = "the bank approved the loan today".split(" "); const cand = "the bank approved loan today".split(" ");
+    function draw(k) { clear(g); T(el, 60, 90, "Reference", { anchor: "start", fill: C.muted }, g); T(el, 60, 220, "Candidate", { anchor: "start", fill: C.muted }, g);
+      ref.forEach((w, i) => { const hit = cand.includes(w) && (w !== "the" || i === 0); R(el, 60 + i * 115, 105, 105, 44, { rx: 8, stroke: k === 2 && hit ? C.green : C.axis, fill: k === 2 && hit ? "#13301f" : "#16233a" }, g); T(el, 112 + i * 115, 133, w, {}, g); });
+      cand.forEach((w, i) => { const hit = ref.includes(w); R(el, 60 + i * 115, 235, 105, 44, { rx: 8, stroke: k === 1 && hit ? C.blue : C.axis, fill: k === 1 && hit ? "#14264a" : "#16233a" }, g); T(el, 112 + i * 115, 263, w, {}, g); });
+      if (k === 3) { [["GLUE / SuperGLUE", "language understanding"], ["GSM8K", "maths problems"], ["MMLU", "57 subjects, multiple choice"], ["BLUE-bench", "biomedical"]].forEach(([a, b], i) => { R(el, 60 + (i % 2) * 350, 320 + Math.floor(i / 2) * 60, 330, 48, { rx: 8, stroke: C.violet }, g); T(el, 75 + (i % 2) * 350, 350 + Math.floor(i / 2) * 60, `${a}: ${b}`, { anchor: "start", size: 14 }, g); }); } }
+    return { step(i) { draw(i); if (i === 1) readout("Candidate unigrams: 5, all appear in the reference\nBLEU-1 precision = 5/5 = 1.00\n(the brevity penalty lowers BLEU for short candidates)"); if (i === 2) readout("Reference unigrams: 6; recovered by the candidate: 5\nROUGE-1 recall = 5/6 ≈ 0.83\nROUGE-L: LCS = 'the bank approved loan today' = 5 words"); } };
+  },
+};

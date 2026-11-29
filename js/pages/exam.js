@@ -125,7 +125,7 @@
       const qids = App.shuffle(mockQuestions(m), App.rng(now() & 0xffffff));
       const r = App.rng((now() >> 3) & 0xffffff);
       S = { v: 1, id: crypto.randomUUID ? crypto.randomUUID() : String(now()) + Math.random().toString(16).slice(2), mock: m, name, startedAt: now(), endsAt: now() + LIMIT_SEC * 1000,
-        qids, order: qids.map(id => { const q = App.byId(id); return q.t === "tf" ? [0, 1] : App.shuffle(q.o.map((_, i) => i), r); }),
+        qids, order: qids.map(id => { const q = App.byId(id); return q.t === "tf" ? [0, 1] : App.shuffle(App.optionsOf(q).map((_, i) => i), r); }),
         ans: {}, flag: {}, i: 0, viol: [], status: "active", reloads: 0, device: deviceInfo() };
       save(); runExam();
     };

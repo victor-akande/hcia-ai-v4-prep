@@ -1,12 +1,12 @@
 /* Shared app core: domains, storage, profile, header/footer, question helpers, spaced repetition. */
 (function () {
   const DOMAINS = [
-    { id: 1, name: "AI Overview", short: "AI Overview", weight: 10, hex: "#5b5fc7" },
-    { id: 2, name: "Machine Learning Overview", short: "Machine Learning", weight: 20, hex: "#0e7c86" },
-    { id: 3, name: "Basics of Deep Learning and Foundation Models", short: "Deep Learning & Foundation Models", weight: 30, hex: "#c2410c" },
-    { id: 4, name: "AI Development Framework", short: "AI Development Framework", weight: 20, hex: "#1f4fa3" },
-    { id: 5, name: "AI Business Process Overview", short: "AI Business Process", weight: 15, hex: "#a16207" },
-    { id: 6, name: "Cutting-edge AI Applications", short: "Cutting-edge Applications", weight: 5, hex: "#4d7c0f" },
+    { id: 1, name: "AI Overview", short: "AI Overview", weight: 10, art: "globe", hex: "#5b5fc7" },
+    { id: 2, name: "Machine Learning Overview", short: "Machine Learning", weight: 20, art: "chart", hex: "#0e7c86" },
+    { id: 3, name: "Basics of Deep Learning and Foundation Models", short: "Deep Learning & Foundation Models", weight: 30, art: "brain", hex: "#c2410c" },
+    { id: 4, name: "AI Development Framework", short: "AI Development Framework", weight: 20, art: "code", hex: "#1f4fa3" },
+    { id: 5, name: "AI Business Process Overview", short: "AI Business Process", weight: 15, art: "factory", hex: "#a16207" },
+    { id: 6, name: "Cutting-edge AI Applications", short: "Cutting-edge Applications", weight: 5, art: "rocket", hex: "#4d7c0f" },
   ];
   const MOCK_SPLIT = { 1: 6, 2: 12, 3: 18, 4: 12, 5: 9, 6: 3 };
   const PASS = 600;
@@ -77,7 +77,7 @@
   }
   const typeLabel = t => ({ single: "Single-choice", multi: "Multiple-choice", tf: "True or false", fill: "Fill in the blank" }[t] || t);
   const diffLabel = d => ({ 1: "Recall", 2: "Application", 3: "Analysis" }[d] || "");
-  const optionsOf = q => q.t === "tf" ? ["True", "False"] : q.o;
+  const optionsOf = q => q.t === "tf" ? ["True", "False"] : (q.o || []);
 
   function rng(seed) { let a = seed >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function shuffle(arr, r = Math.random) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -109,6 +109,7 @@
   function toast(msg, ms = 2400) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
   const param = k => new URLSearchParams(location.search).get(k);
 
-  window.App = { DOMAINS, MOCK_SPLIT, PASS, store,  renderShell, bank, byDomain, byMod, byId, modules, allModules, moduleById,
+  const V = id => (window.VISUALS || {})[id] || null; const imgs = id => (window.IMAGES || {})[id] || []; const heroImg = id => { const a = imgs(id); return a.find(x => x.hero) || a[0] || null; };
+  window.App = { V, imgs, heroImg, DOMAINS, MOCK_SPLIT, PASS, store,  renderShell, bank, byDomain, byMod, byId, modules, allModules, moduleById,
     isCorrect, typeLabel, diffLabel, optionsOf, rng, shuffle, srs, recordAnswer, dueMistakes, domainStats, done, setModDone, esc, fmt, toast, param, norm };
 })();
