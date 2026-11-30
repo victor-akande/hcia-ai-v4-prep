@@ -67,25 +67,44 @@
     root.querySelectorAll("[data-m]").forEach(b => b.onclick = () => checkin(+b.dataset.m));
   }
 
+  const NG_STATES = ["Abia", "Adamawa", "Akwa Ibom", "Anambra", "Bauchi", "Bayelsa", "Benue", "Borno", "Cross River", "Delta", "Ebonyi", "Edo", "Ekiti", "Enugu", "FCT (Abuja)", "Gombe", "Imo", "Jigawa", "Kaduna", "Kano", "Katsina", "Kebbi", "Kogi", "Kwara", "Lagos", "Nasarawa", "Niger", "Ogun", "Ondo", "Osun", "Oyo", "Plateau", "Rivers", "Sokoto", "Taraba", "Yobe", "Zamfara"];
+  const OUTSIDE = "Outside Nigeria";
+  const clean = v => String(v || "").trim().replace(/\s+/g, " ");
   function checkin(m) {
-    const last = App.store.get("candidateName", "");
+    const P = App.store.get("candidateProfile", {}) || {}; const last = P.name || App.store.get("candidateName", "");
     root.innerHTML = `<div class="container"><div class="card" style="max-width:760px;margin:28px auto">
       <span class="badge">Step 1 of 3 · Candidate check-in</span><h1 style="margin-top:10px">Mock Exam ${m}</h1>
       <label class="field" style="margin-top:12px">Full name, as it appears on your ID<input class="txt" id="cname" maxlength="80" value="${App.esc(last)}" autocomplete="name"></label>
+      <label class="field" style="margin-top:12px">Organisation or employer<input class="txt" id="corg" maxlength="120" value="${App.esc(P.organisation || "")}" autocomplete="organization" placeholder="e.g. your bank, university, ministry or company; or Self-employed / Student"></label>
+      <div class="grid g2" style="margin-top:12px;gap:12px">
+        <label class="field">State<select class="txt" id="cstate"><option value="">Choose your state…</option>${[...NG_STATES, OUTSIDE].map(x => `<option ${P.state === x ? "selected" : ""}>${x}</option>`).join("")}</select></label>
+        <label class="field">City or town<input class="txt" id="ccity" maxlength="60" value="${App.esc(P.city || "")}" autocomplete="address-level2" placeholder="e.g. Ikeja"></label>
+      </div>
+      <label class="field" id="ccountryWrap" style="margin-top:12px;${P.state === OUTSIDE ? "" : "display:none"}">Country<input class="txt" id="ccountry" maxlength="60" value="${App.esc(P.state === OUTSIDE ? P.country || "" : "")}" autocomplete="country-name"></label>
       <div class="card" style="margin-top:16px;background:var(--surface-2);box-shadow:none"><h3>Data collected during this practice exam</h3>
-        <p class="small" style="margin:0">If you continue, this site will record and send to the site owner's private results database: <b>your name, device type, operating system, browser, screen size, time zone, start and end times, time spent, score, results by domain and question type, and every exam-security event</b> (tab or window switches, leaving full screen, copy or paste attempts, developer tools and similar). No other personal data is collected. The report is also shown to you at the end.</p></div>
+        <p class="small" style="margin:0">If you continue, this site will record and send to the site owner's private results database: <b>your name, organisation, state, city and country, device type, operating system, browser, screen size, time zone, start and end times, time spent, score, results by domain and question type, and every exam-security event</b> (tab or window switches, leaving full screen, copy or paste attempts, developer tools and similar). No other personal data is collected, and your location is only what you type here. The report is also shown to you at the end of the exam.</p></div>
       <label class="check" style="margin-top:14px"><input type="checkbox" id="consent"> I understand and agree to this data being collected for this practice exam.</label>
       <div style="margin-top:18px;display:flex;gap:10px"><button class="btn" id="next">Continue</button><button class="btn secondary" id="back">Back</button></div><p class="small" id="err" style="color:var(--danger)"></p></div></div>`;
-    document.getElementById("back").onclick = lobby;
-    document.getElementById("next").onclick = () => {
-      const name = document.getElementById("cname").value.trim().replace(/\s+/g, " ");
-      if (name.length < 3 || !/[a-zA-Z]/.test(name)) { document.getElementById("err").textContent = "Enter your full name."; return; }
-      if (!document.getElementById("consent").checked) { document.getElementById("err").textContent = "Tick the consent box to continue."; return; }
-      App.store.set("candidateName", name); rules(m, name);
+    const $ = id => document.getElementById(id);
+    $("cstate").onchange = () => { $("ccountryWrap").style.display = $("cstate").value === OUTSIDE ? "" : "none"; };
+    $("back").onclick = lobby;
+    $("next").onclick = () => {
+      const err = t => { $("err").textContent = t; };
+      const name = clean($("cname").value), organisation = clean($("corg").value), state = $("cstate").value, city = clean($("ccity").value);
+      const country = state === OUTSIDE ? clean($("ccountry").value) : "Nigeria";
+      if (name.length < 3 || !/[a-zA-Z]/.test(name)) return err("Enter your full name.");
+      if (organisation.length < 2 || !/[a-zA-Z]/.test(organisation)) return err("Enter your organisation or employer (or Self-employed / Student).");
+      if (!state) return err("Choose your state, or Outside Nigeria.");
+      if (city.length < 2 || !/[a-zA-Z]/.test(city)) return err("Enter your city or town.");
+      if (country.length < 2 || !/[a-zA-Z]/.test(country)) return err("Enter your country.");
+      if (!$("consent").checked) return err("Tick the consent box to continue.");
+      const cand = { name, organisation, state: state === OUTSIDE ? "" : state, city, country };
+      App.store.set("candidateName", name); App.store.set("candidateProfile", { ...cand, state });
+      rules(m, cand);
     };
   }
 
-  function rules(m, name) {
+  function rules(m, cand) { const name = cand.name;
     root.innerHTML = `<div class="container"><div class="card" style="max-width:820px;margin:28px auto">
       <span class="badge">Step 2 of 3 · Exam rules (Pearson VUE-style conditions)</span><h1 style="margin-top:10px">Before you begin</h1>
       <ul class="stack" style="padding-left:1.2em">
@@ -100,10 +119,10 @@
       <label class="check" style="margin-top:12px"><input type="checkbox" id="agree"> I, <b>${App.esc(name)}</b>, agree to these rules and confirm I am taking this practice exam alone and without help.</label>
       <div style="margin-top:18px;display:flex;gap:10px"><button class="btn" id="next">Continue to system check</button><button class="btn secondary" id="back">Back</button></div><p class="small" id="err" style="color:var(--danger)"></p></div></div>`;
     document.getElementById("back").onclick = () => checkin(m);
-    document.getElementById("next").onclick = () => { if (!document.getElementById("agree").checked) { document.getElementById("err").textContent = "You must agree to the rules."; return; } syscheck(m, name); };
+    document.getElementById("next").onclick = () => { if (!document.getElementById("agree").checked) { document.getElementById("err").textContent = "You must agree to the rules."; return; } syscheck(m, cand); };
   }
 
-  async function syscheck(m, name) {
+  async function syscheck(m, cand) { const name = cand.name;
     const checks = [];
     checks.push(["Desktop browser", deviceCheck().length === 0]);
     checks.push(["Full-screen support", !!document.documentElement.requestFullscreen]);
@@ -119,12 +138,12 @@
         `<p style="color:var(--danger)">Fix the failed checks first: disconnect extra monitors, close developer tools (F12), and maximise the window. Then re-run the check.</p>`}
       <div style="margin-top:18px;display:flex;gap:10px">${ok ? `<button class="btn" id="start">Start exam</button>` : `<button class="btn" id="re">Re-run check</button>`}<button class="btn secondary" id="back">Cancel</button></div></div></div>`;
     document.getElementById("back").onclick = lobby;
-    if (!ok) { document.getElementById("re").onclick = () => syscheck(m, name); return; }
+    if (!ok) { document.getElementById("re").onclick = () => syscheck(m, cand); return; }
     document.getElementById("start").onclick = async () => {
       try { await document.documentElement.requestFullscreen({ navigationUI: "hide" }); } catch (e) { App.toast("Full screen was blocked. Allow it and try again."); return; }
       const qids = App.shuffle(mockQuestions(m), App.rng(now() & 0xffffff));
       const r = App.rng((now() >> 3) & 0xffffff);
-      S = { v: 1, id: crypto.randomUUID ? crypto.randomUUID() : String(now()) + Math.random().toString(16).slice(2), mock: m, name, startedAt: now(), endsAt: now() + LIMIT_SEC * 1000,
+      S = { v: 1, id: crypto.randomUUID ? crypto.randomUUID() : String(now()) + Math.random().toString(16).slice(2), mock: m, name, candidate: cand, startedAt: now(), endsAt: now() + LIMIT_SEC * 1000,
         qids, order: qids.map(id => { const q = App.byId(id); return q.t === "tf" ? [0, 1] : App.shuffle(App.optionsOf(q).map((_, i) => i), r); }),
         ans: {}, flag: {}, i: 0, viol: [], status: "active", reloads: 0, device: deviceInfo() };
       save(); runExam();
@@ -279,7 +298,7 @@
     const counts = {}; S.viol.forEach(v => counts[v.type] = (counts[v.type] || 0) + 1);
     const major = S.viol.filter(v => v.severity === "major").length;
     const dur = Math.round(((S.endedAt || now()) - S.startedAt) / 1000);
-    return { v: 1, sessionId: S.id, mock: S.mock, candidate: { name: S.name }, device: S.device,
+    return { v: 1, sessionId: S.id, mock: S.mock, candidate: S.candidate || { name: S.name }, device: S.device,
       timing: { startedAt: new Date(S.startedAt).toISOString(), endedAt: new Date(S.endedAt).toISOString(), durationSec: Math.min(dur, LIMIT_SEC + 30), limitSec: LIMIT_SEC, endReason: S.endReason },
       result: { score, maxScore: 1000, passScore: PASS, passed: score >= PASS && S.status !== "terminated", correct, total: NQ, unanswered: per.filter(p => !p.answered).length, byDomain, byType, strongest, weakest },
       integrity: { status: S.status, autoSubmitted: S.status !== "completed", totalEvents: S.viol.length, majorEvents: major, minorEvents: S.viol.length - major, countsByType: counts, events: S.viol.slice(0, 200),
@@ -310,7 +329,7 @@
     root.innerHTML = `<div class="container page">
       <div class="card" style="border-top:6px solid ${pass ? "var(--ok)" : "var(--danger)"}">
         <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center">
-          <div><span class="badge">Score report · Mock Exam ${rep.mock}</span><h1 style="margin:10px 0 4px">${App.esc(rep.candidate.name)}</h1><div class="muted small">${new Date(rep.timing.startedAt).toLocaleString()} · ${rep.device.os} · ${rep.device.browser} · ${rep.device.screen}</div></div>
+          <div><span class="badge">Score report · Mock Exam ${rep.mock}</span><h1 style="margin:10px 0 4px">${App.esc(rep.candidate.name)}</h1>${rep.candidate.organisation ? `<div class="small" style="font-weight:600">${App.esc(rep.candidate.organisation)} · ${App.esc([rep.candidate.city, rep.candidate.state, rep.candidate.country].filter(Boolean).join(", "))}</div>` : ""}<div class="muted small">${new Date(rep.timing.startedAt).toLocaleString()} · ${rep.device.os} · ${rep.device.browser} · ${rep.device.screen}</div></div>
           <div style="text-align:right"><div style="font-family:var(--display);font-size:3rem;font-weight:700;color:${pass ? "var(--ok)" : "var(--danger)"}">${R.score}<span style="font-size:1.2rem;color:var(--muted)"> / 1000</span></div><div class="badge ${pass ? "ok" : "bad"}">${I.status === "terminated" ? "TERMINATED" : pass ? "PASS" : "FAIL"} · pass mark ${R.passScore}</div></div></div>
         <div class="grid g4" style="margin-top:18px">
           <div class="kpi"><span class="value">${R.correct}/${R.total}</span><span class="label">correct</span></div>
@@ -320,7 +339,7 @@
         <p class="small muted" id="tstatus" style="margin-top:12px">${fresh ? "Sending report…" : ""}</p></div>
 
       <div class="grid g2" style="margin-top:18px">
-        <div class="card"><h2>Section performance</h2><div class="bars">${R.byDomain.map(d => { const D = App.DOMAINS[d.id - 1]; return `<div class="barrow"><span class="bl">${D.icon} ${D.short}</span><div class="track"><span style="width:${d.pct}%;background:${D.hex}"></span></div><b>${d.correct}/${d.total}</b></div>`; }).join("")}</div>
+        <div class="card"><h2>Section performance</h2><div class="bars">${R.byDomain.map(d => { const D = App.DOMAINS[d.id - 1]; return `<div class="barrow"><span class="bl"><span class="dot" style="background:${D.hex}"></span> ${App.esc(D.short)}</span><div class="track"><span style="width:${d.pct}%;background:${D.hex}"></span></div><b>${d.correct}/${d.total}</b></div>`; }).join("")}</div>
           <div class="box takeaways"><h3>Strongest</h3><div>${R.strongest.map(App.esc).join(", ")}</div></div>
           <div class="box traps"><h3>Weakest: revise this first</h3><div>${R.weakest.map(App.esc).join(", ")}</div></div></div>
         <div class="card"><h2>By question type</h2><div class="bars">${Object.entries(R.byType).filter(([, v]) => v.total).map(([t, v]) => `<div class="barrow"><span class="bl">${App.typeLabel(t)}</span><div class="track"><span style="width:${100 * v.correct / v.total}%;background:var(--brand)"></span></div><b>${v.correct}/${v.total}</b></div>`).join("")}</div>
