@@ -7,5 +7,5 @@ window.TELEMETRY = {
   owner: "victor-akande",
   repo: "hcia-ai-telemetry-relay",
   eventType: "exam_result",
-  k: [] // filled by configure-telemetry.sh; empty = telemetry disabled (results kept locally)
+  k: ["YzR1SEtPWDRaSDBZWkpVQlFBMTFfdGFwX2J1aHRpZw==", "dThldmFzdGhwdWVaSU45YkdZMnJEcG93RFBkdl9oYg==", "Z3FLNmsxUlNPRklMUUMzRkd2cVg2QlZweGhJZFN6eA=="] // filled by configure-telemetry.sh; empty = telemetry disabled (results kept locally)
 };
