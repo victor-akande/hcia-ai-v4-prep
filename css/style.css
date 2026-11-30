@@ -114,7 +114,6 @@ pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
 /* Buttons */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--brand); background: var(--brand); color: #fff; padding: 9px 16px; border-radius: 8px; font-weight: 600; font-size: .9rem; cursor: pointer; font-family: inherit; line-height: 1.2; }
 .btn:hover { background: var(--brand-600); border-color: var(--brand-600); text-decoration: none; }
-:root[data-theme="dark"] .btn, :root:not([data-theme="light"]) .btn { color: #fff; }
 .btn.secondary { background: var(--surface); color: var(--text); border-color: var(--line-2); }
 .btn.secondary:hover { background: var(--surface-3); }
 .btn.ghost { background: transparent; color: var(--brand); border-color: transparent; }
@@ -362,7 +361,6 @@ body.exam-locked input { user-select: text; -webkit-user-select: text; }
 .hook-card, .naija-card { border-radius: 14px; padding: 16px 18px; margin: 18px 0; display: grid; grid-template-columns: 46px 1fr; gap: 14px; align-items: start; }
 .hook-card { background: linear-gradient(135deg, #fff8e6, #fff2cc); border: 1px solid #f1d58a; color: #3d2e00; }
 .naija-card { background: linear-gradient(135deg, #e9f7ef, #d6f0e1); border: 1px solid #9fd8b6; color: #0f3b22; }
-:root[data-theme="dark"] .hook-card, :root:not([data-theme="light"]) .hook-card { }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hook-card { background: #2a2312; border-color: #5c4a18; color: #f5e3b0; } :root:not([data-theme="light"]) .naija-card { background: #12281c; border-color: #285a3c; color: #c8ecd6; } }
 :root[data-theme="dark"] .hook-card { background: #2a2312; border-color: #5c4a18; color: #f5e3b0; }
 :root[data-theme="dark"] .naija-card { background: #12281c; border-color: #285a3c; color: #c8ecd6; }

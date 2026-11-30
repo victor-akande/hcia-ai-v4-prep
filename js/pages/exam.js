@@ -71,34 +71,44 @@
   const OUTSIDE = "Outside Nigeria";
   const clean = v => String(v || "").trim().replace(/\s+/g, " ");
   function checkin(m) {
-    const P = App.store.get("candidateProfile", {}) || {}; const last = P.name || App.store.get("candidateName", "");
+    const P = App.store.get("candidateProfile", {}) || {};
+    let fn = P.firstName || "", ln = P.lastName || "";
+    if (!fn && !ln) { const parts = clean(P.name || App.store.get("candidateName", "")).split(" "); fn = parts.length > 1 ? parts.slice(0, -1).join(" ") : parts[0] || ""; ln = parts.length > 1 ? parts[parts.length - 1] : ""; }
+    const d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const req = '<span style="color:var(--danger)" aria-hidden="true"> *</span>', opt = '<span class="muted" style="font-weight:400"> (optional)</span>';
     root.innerHTML = `<div class="container"><div class="card" style="max-width:760px;margin:28px auto">
       <span class="badge">Step 1 of 3 · Candidate check-in</span><h1 style="margin-top:10px">Mock Exam ${m}</h1>
-      <label class="field" style="margin-top:12px">Full name, as it appears on your ID<input class="txt" id="cname" maxlength="80" value="${App.esc(last)}" autocomplete="name"></label>
-      <label class="field" style="margin-top:12px">Organisation or employer<input class="txt" id="corg" maxlength="120" value="${App.esc(P.organisation || "")}" autocomplete="organization" placeholder="e.g. your bank, university, ministry or company; or Self-employed / Student"></label>
       <div class="grid g2" style="margin-top:12px;gap:12px">
-        <label class="field">State<select class="txt" id="cstate"><option value="">Choose your state…</option>${[...NG_STATES, OUTSIDE].map(x => `<option ${P.state === x ? "selected" : ""}>${x}</option>`).join("")}</select></label>
-        <label class="field">City or town<input class="txt" id="ccity" maxlength="60" value="${App.esc(P.city || "")}" autocomplete="address-level2" placeholder="e.g. Ikeja"></label>
+        <label class="field"><span>First name${req}</span><input class="input" id="cfirst" maxlength="40" value="${App.esc(fn)}" autocomplete="given-name" required></label>
+        <label class="field"><span>Last name${req}</span><input class="input" id="clast" maxlength="40" value="${App.esc(ln)}" autocomplete="family-name" required></label>
       </div>
-      <label class="field" id="ccountryWrap" style="margin-top:12px;${P.state === OUTSIDE ? "" : "display:none"}">Country<input class="txt" id="ccountry" maxlength="60" value="${App.esc(P.state === OUTSIDE ? P.country || "" : "")}" autocomplete="country-name"></label>
-      <div class="card" style="margin-top:16px;background:var(--surface-2);box-shadow:none"><h3>Data collected during this practice exam</h3>
-        <p class="small" style="margin:0">If you continue, this site will record and send to the site owner's private results database: <b>your name, organisation, state, city and country, device type, operating system, browser, screen size, time zone, start and end times, time spent, score, results by domain and question type, and every exam-security event</b> (tab or window switches, leaving full screen, copy or paste attempts, developer tools and similar). No other personal data is collected, and your location is only what you type here. The report is also shown to you at the end of the exam.</p></div>
-      <label class="check" style="margin-top:14px"><input type="checkbox" id="consent"> I understand and agree to this data being collected for this practice exam.</label>
-      <div style="margin-top:18px;display:flex;gap:10px"><button class="btn" id="next">Continue</button><button class="btn secondary" id="back">Back</button></div><p class="small" id="err" style="color:var(--danger)"></p></div></div>`;
+      <label class="field" style="margin-top:12px"><span>Organisation or employer${req}</span><input class="input" id="corg" maxlength="120" value="${App.esc(P.organisation || "")}" autocomplete="organization" required placeholder="e.g. your bank, university, ministry or company; or Self-employed / Student"></label>
+      <div class="grid g2" style="margin-top:12px;gap:12px">
+        <label class="field"><span>State${req}</span><select class="input" id="cstate"><option value="">Choose your state…</option>${[...NG_STATES, OUTSIDE].map(x => `<option ${P.state === x ? "selected" : ""}>${x}</option>`).join("")}</select></label>
+        <label class="field"><span>City or town${req}</span><input class="input" id="ccity" maxlength="60" value="${App.esc(P.city || "")}" autocomplete="address-level2" placeholder="e.g. Ikeja"></label>
+      </div>
+      <label class="field" id="ccountryWrap" style="margin-top:12px;${P.state === OUTSIDE ? "" : "display:none"}"><span>Country${req}</span><input class="input" id="ccountry" maxlength="60" value="${App.esc(P.state === OUTSIDE ? P.country || "" : "")}" autocomplete="country-name"></label>
+      <label class="field" style="margin-top:12px;max-width:340px"><span>When do you plan to sit the real HCIA-AI exam?${opt}</span><input class="input" type="date" id="cdate" min="${today}" max="${d.getFullYear() + 3}-12-31" value="${App.esc(P.plannedExamDate && P.plannedExamDate >= today ? P.plannedExamDate : "")}"></label>
+      <div style="margin-top:20px;display:flex;gap:10px"><button class="btn" id="next">Continue</button><button class="btn secondary" id="back">Back</button></div><p class="small" id="err" style="color:var(--danger)"></p>
+      <p class="xs muted" style="margin:14px 0 0;line-height:1.5">By continuing, you agree that your details above, device and browser information, timings, results and exam-security events are sent to the site owner for this practice exam. Your report is also shown to you at the end.</p></div></div>`;
     const $ = id => document.getElementById(id);
     $("cstate").onchange = () => { $("ccountryWrap").style.display = $("cstate").value === OUTSIDE ? "" : "none"; };
     $("back").onclick = lobby;
     $("next").onclick = () => {
       const err = t => { $("err").textContent = t; };
-      const name = clean($("cname").value), organisation = clean($("corg").value), state = $("cstate").value, city = clean($("ccity").value);
+      const firstName = clean($("cfirst").value), lastName = clean($("clast").value), organisation = clean($("corg").value), state = $("cstate").value, city = clean($("ccity").value);
       const country = state === OUTSIDE ? clean($("ccountry").value) : "Nigeria";
-      if (name.length < 3 || !/[a-zA-Z]/.test(name)) return err("Enter your full name.");
-      if (organisation.length < 2 || !/[a-zA-Z]/.test(organisation)) return err("Enter your organisation or employer (or Self-employed / Student).");
+      let plannedExamDate = $("cdate").value || "";
+      const word = v => v.length >= 1 && /\p{L}/u.test(v);
+      if (!word(firstName)) return err("Enter your first name.");
+      if (!word(lastName)) return err("Enter your last name.");
+      if (organisation.length < 2 || !/\p{L}/u.test(organisation)) return err("Enter your organisation or employer (or Self-employed / Student).");
       if (!state) return err("Choose your state, or Outside Nigeria.");
-      if (city.length < 2 || !/[a-zA-Z]/.test(city)) return err("Enter your city or town.");
-      if (country.length < 2 || !/[a-zA-Z]/.test(country)) return err("Enter your country.");
-      if (!$("consent").checked) return err("Tick the consent box to continue.");
-      const cand = { name, organisation, state: state === OUTSIDE ? "" : state, city, country };
+      if (city.length < 2 || !/\p{L}/u.test(city)) return err("Enter your city or town.");
+      if (country.length < 2 || !/\p{L}/u.test(country)) return err("Enter your country.");
+      if (plannedExamDate && (!/^\d{4}-\d{2}-\d{2}$/.test(plannedExamDate) || plannedExamDate < today)) return err("Choose a planned exam date from today onwards, or leave it blank.");
+      const name = `${firstName} ${lastName}`;
+      const cand = { name, firstName, lastName, organisation, state: state === OUTSIDE ? "" : state, city, country, plannedExamDate };
       App.store.set("candidateName", name); App.store.set("candidateProfile", { ...cand, state });
       rules(m, cand);
     };
@@ -329,7 +339,7 @@
     root.innerHTML = `<div class="container page">
       <div class="card" style="border-top:6px solid ${pass ? "var(--ok)" : "var(--danger)"}">
         <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center">
-          <div><span class="badge">Score report · Mock Exam ${rep.mock}</span><h1 style="margin:10px 0 4px">${App.esc(rep.candidate.name)}</h1>${rep.candidate.organisation ? `<div class="small" style="font-weight:600">${App.esc(rep.candidate.organisation)} · ${App.esc([rep.candidate.city, rep.candidate.state, rep.candidate.country].filter(Boolean).join(", "))}</div>` : ""}<div class="muted small">${new Date(rep.timing.startedAt).toLocaleString()} · ${rep.device.os} · ${rep.device.browser} · ${rep.device.screen}</div></div>
+          <div><span class="badge">Score report · Mock Exam ${rep.mock}</span><h1 style="margin:10px 0 4px">${App.esc(rep.candidate.name)}</h1>${rep.candidate.organisation ? `<div class="small" style="font-weight:600">${App.esc(rep.candidate.organisation)} · ${App.esc([rep.candidate.city, rep.candidate.state, rep.candidate.country].filter(Boolean).join(", "))}</div>` : ""}${rep.candidate.plannedExamDate ? `<div class="small muted">Planned exam date: ${App.esc(new Date(rep.candidate.plannedExamDate + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }))}</div>` : ""}<div class="muted small">${new Date(rep.timing.startedAt).toLocaleString()} · ${rep.device.os} · ${rep.device.browser} · ${rep.device.screen}</div></div>
           <div style="text-align:right"><div style="font-family:var(--display);font-size:3rem;font-weight:700;color:${pass ? "var(--ok)" : "var(--danger)"}">${R.score}<span style="font-size:1.2rem;color:var(--muted)"> / 1000</span></div><div class="badge ${pass ? "ok" : "bad"}">${I.status === "terminated" ? "TERMINATED" : pass ? "PASS" : "FAIL"} · pass mark ${R.passScore}</div></div></div>
         <div class="grid g4" style="margin-top:18px">
           <div class="kpi"><span class="value">${R.correct}/${R.total}</span><span class="label">correct</span></div>
